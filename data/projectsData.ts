@@ -16,9 +16,9 @@ const projectsData: Project[] = [
   },
   {
     title: 'Homebridge SmartRent Plugin',
-    description: `TypeScript-based Homebridge plugin enabling HomeKit integration
-    for SmartRent smart home installations. Control locks, thermostats, and switches
-    through Apple's ecosystem with native support.`,
+    description: `Homebridge plugin enabling full HomeKit integration for SmartRent
+    smart home installations. Control locks, thermostats, and switches natively
+    through Apple Home.`,
     imgSrc: '/static/images/projects/homebridge-smartrent.svg',
     href: 'https://github.com/BitWise-0x/homebridge-smartrent',
   },

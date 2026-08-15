@@ -7,9 +7,8 @@ interface Project {
 
 const projectsData: Project[] = [
   {
-    title: 'carljung.ai',
-    description: `Voice reflection sessions with a Carl Jung persona.
-    Archetype assessment and a four-stage individuation journey with AI-generated reflection notes.`,
+    title: 'CarlJung.ai',
+    description: `Voice reflection sessions with a Carl Jung persona. Archetype assessment and a four-stage individuation journey with AI-generated reflection notes.`,
     imgSrc: '/static/images/projects/carljung.svg',
     href: 'https://carljung.ai',
   },

@@ -19,7 +19,7 @@ const projectsData: Project[] = [
     learnMoreHref: '/blog/introducing-echosonic',
   },
   {
-    title: 'CarlJung.ai: Voice Reflection with a Jungian Persona',
+    title: 'CarlJung.ai',
     tagline: 'Voice reflection with a Jungian persona',
     description: `Voice reflection sessions with a Carl Jung persona. Archetype assessment and a four-stage individuation journey with AI-generated reflection notes.`,
     imgSrc: '/static/images/blog/carljung/jung-banner.jpg',

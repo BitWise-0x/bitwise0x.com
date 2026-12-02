@@ -1,3 +1,6 @@
+---
+tags: [monitoring, cloudflare]
+---
 # Umami analytics via Cloudflare Worker
 
 Analytics on bitwise0x.com run on [Umami](https://umami.is) Cloud, but the tracker

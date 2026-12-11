@@ -89,7 +89,7 @@ export default function Mermaid({ chart }: { chart: string }) {
         ref={buttonRef}
         type="button"
         onClick={open}
-        className="focus-visible:ring-primary-500 block w-full cursor-zoom-in border-0 bg-transparent p-0 outline-none focus-visible:rounded-sm focus-visible:ring-2"
+        className="focus-visible:ring-primary-400 block w-full cursor-zoom-in border-0 bg-transparent p-0 outline-none focus-visible:rounded-sm focus-visible:ring-2"
         aria-label="Zoom diagram"
       >
         <div

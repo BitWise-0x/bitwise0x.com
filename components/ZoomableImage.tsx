@@ -49,7 +49,7 @@ export default function ZoomableImage({ src, alt, className, ...rest }: ImagePro
         ref={buttonRef}
         type="button"
         onClick={open}
-        className={`group focus-visible:ring-primary-500 relative cursor-zoom-in border-0 bg-transparent p-0 outline-none focus-visible:rounded-sm focus-visible:ring-2 ${className || ''}`}
+        className={`group focus-visible:ring-primary-400 relative cursor-zoom-in border-0 bg-transparent p-0 outline-none focus-visible:rounded-sm focus-visible:ring-2 ${className || ''}`}
         aria-label={`Zoom image: ${alt || ''}`}
       >
         <NextImage src={fullSrc} alt={alt || ''} className={className} {...rest} />

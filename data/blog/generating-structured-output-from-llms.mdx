@@ -139,14 +139,10 @@ graph TB
     A --> A1
     B --> B1
     C --> C1
-    classDef default fill:#efb146,stroke:#a96a19,stroke-width:2px,color:#0c0f0e
-    classDef quiet fill:#1b221f,stroke:#2e3733,stroke-width:2px,color:#e7ece8
-    linkStyle default stroke:#efb146,stroke-width:2px
     class A1,B1,C1 quiet
-    style problem fill:transparent,stroke:#a96a19,stroke-width:1px,stroke-dasharray:5 4,color:#efb146
-    style approaches fill:transparent,stroke:#a96a19,stroke-width:1px,stroke-dasharray:5 4,color:#efb146
-    style tools fill:transparent,stroke:#a96a19,stroke-width:1px,stroke-dasharray:5 4,color:#efb146
-
+    class problem group
+    class approaches group
+    class tools group
 `} />
 
 Let's delve deeper into each approach, exploring their respective advantages and disadvantages. If you would like to run the examples yourself, follow along with the [Colab Notebook](https://colab.research.google.com/drive/11rRaVzRZHbYTfW4tVdbMCULtsVEckQdo?usp=sharing) - you would need to enter an OpenAI API key to run the examples.

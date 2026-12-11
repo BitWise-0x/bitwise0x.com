@@ -3,17 +3,13 @@ import path from 'path'
 import satori from 'satori'
 import { Resvg } from '@resvg/resvg-js'
 import tagData from '../app/tag-data.json' with { type: 'json' }
+import palette from '../data/palette.mjs'
 
 const outputFolder = process.env.EXPORT ? 'out' : 'public'
 const width = 1200
 const height = 630
 
-// Ledger palette, kept in step with css/tailwind.css dark theme.
-const BG = '#0c0f0e'
-const FG = '#e7ece8'
-const MUTED = '#a2aaa6'
-const LINE = '#1f2623'
-const SIGNAL = '#efb146'
+const { bg: BG, fg: FG, muted: MUTED, line: LINE, signal: SIGNAL } = palette
 
 const fontRegular = readFileSync('./assets/fonts/IBMPlexMono-Regular.ttf')
 const fontSemiBold = readFileSync('./assets/fonts/IBMPlexMono-SemiBold.ttf')

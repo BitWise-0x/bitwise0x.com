@@ -47,14 +47,10 @@ graph TB
     home <-- "HomeKit / HAP\n(encrypted)" --> hb
     sr <-- "axios + ws" --> srapi
     blink <-- "axios + ffmpeg" --> blinkapi
-    classDef default fill:#efb146,stroke:#a96a19,stroke-width:2px,color:#0c0f0e
-    classDef quiet fill:#1b221f,stroke:#2e3733,stroke-width:2px,color:#e7ece8
-    linkStyle default stroke:#efb146,stroke-width:2px
     class home,srapi,blinkapi quiet
-    style apple fill:transparent,stroke:#a96a19,stroke-width:1px,stroke-dasharray:5 4,color:#efb146
-    style bridge fill:transparent,stroke:#a96a19,stroke-width:1px,stroke-dasharray:5 4,color:#efb146
-    style cloud fill:transparent,stroke:#a96a19,stroke-width:1px,stroke-dasharray:5 4,color:#efb146
-
+    class apple group
+    class bridge group
+    class cloud group
 `} />
 
 The platform plugin lifecycle is straightforward in concept: on startup, call the third-party API to enumerate devices, create a Homebridge `PlatformAccessory` for each one, register the appropriate HAP services and characteristics, and set up whatever mechanism (polling, WebSocket, or both) keeps the characteristic values current. The complexity lives in the details of each platform's API and in the sometimes exacting requirements of the HAP specification itself.
@@ -123,14 +119,10 @@ graph TB
     fcm --> push
     push --> doorbell
     poller --> doorbell
-    classDef default fill:#efb146,stroke:#a96a19,stroke-width:2px,color:#0c0f0e
-    classDef quiet fill:#1b221f,stroke:#2e3733,stroke-width:2px,color:#e7ece8
-    linkStyle default stroke:#efb146,stroke-width:2px
     class camutils,ffmpeg,blinkrest,immi,fcm quiet
-    style plugin fill:transparent,stroke:#a96a19,stroke-width:1px,stroke-dasharray:5 4,color:#efb146
-    style acc2 fill:transparent,stroke:#a96a19,stroke-width:1px,stroke-dasharray:5 4,color:#efb146
-    style blink fill:transparent,stroke:#a96a19,stroke-width:1px,stroke-dasharray:5 4,color:#efb146
-
+    class plugin group
+    class acc2 group
+    class blink group
 `} />
 
 ### Mapping Blink Cameras to HAP
@@ -307,14 +299,10 @@ graph TB
     ws --> socket
     accessories --> acc
     ws --> accessories
-    classDef default fill:#efb146,stroke:#a96a19,stroke-width:2px,color:#0c0f0e
-    classDef quiet fill:#1b221f,stroke:#2e3733,stroke-width:2px,color:#e7ece8
-    linkStyle default stroke:#efb146,stroke-width:2px
     class rest,socket quiet
-    style plugin fill:transparent,stroke:#a96a19,stroke-width:1px,stroke-dasharray:5 4,color:#efb146
-    style acc fill:transparent,stroke:#a96a19,stroke-width:1px,stroke-dasharray:5 4,color:#efb146
-    style smartrent fill:transparent,stroke:#a96a19,stroke-width:1px,stroke-dasharray:5 4,color:#efb146
-
+    class plugin group
+    class acc group
+    class smartrent group
 `} />
 
 On initialization, the platform authenticates against the SmartRent REST API, fetches the full device list for the configured unit, and creates a `PlatformAccessory` for each device. It then opens a persistent WebSocket connection using the Phoenix protocol, subscribes to the device state channels, and routes incoming events to the appropriate accessory instances. REST is used for initial state hydration and for issuing commands; the WebSocket carries all state changes back.

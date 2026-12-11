@@ -44,9 +44,6 @@ flowchart LR
     learn --> scan["It checks every photo\nand video in a folder"]
     scan --> review["You check\nthe matches"]
     review --> done["Copy, move or organize\nthem as you see fit"]
-    classDef default fill:#efb146,stroke:#a96a19,stroke-width:2px,color:#0c0f0e
-    classDef quiet fill:#1b221f,stroke:#2e3733,stroke-width:2px,color:#e7ece8
-    linkStyle default stroke:#efb146,stroke-width:2px
 
 `} />
 
@@ -78,9 +75,6 @@ flowchart LR
     faces --> same{"Is one of them\nthe person?"}
     same --> someone["Someone else:\nstays where it is"]
     same --> match["It's them:\nlisted as a match"]
-    classDef default fill:#efb146,stroke:#a96a19,stroke-width:2px,color:#0c0f0e
-    classDef quiet fill:#1b221f,stroke:#2e3733,stroke-width:2px,color:#e7ece8
-    linkStyle default stroke:#efb146,stroke-width:2px
     class noface,someone quiet
 
 `} />

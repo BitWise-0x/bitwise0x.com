@@ -4,38 +4,52 @@ import { useCallback, useEffect, useRef, useState, Fragment } from 'react'
 import mermaid from 'mermaid'
 import { Dialog, DialogPanel, Transition, TransitionChild } from '@headlessui/react'
 import { useImageZoom } from './useImageZoom'
+import palette from '@/data/palette.mjs'
+
+const { bg, surface, fg, quiet, quietLine, signal, signalDeep } = palette
 
 mermaid.initialize({
   startOnLoad: false,
   theme: 'dark',
   themeVariables: {
-    primaryColor: '#efb146',
-    primaryTextColor: '#0c0f0e',
-    primaryBorderColor: '#a96a19',
-    lineColor: '#efb146',
-    secondaryColor: '#1b221f',
-    tertiaryColor: '#111513',
-    background: '#0c0f0e',
-    mainBkg: '#efb146',
-    nodeBorder: '#a96a19',
-    nodeTextColor: '#0c0f0e',
+    primaryColor: signal,
+    primaryTextColor: bg,
+    primaryBorderColor: signalDeep,
+    lineColor: signal,
+    secondaryColor: quiet,
+    tertiaryColor: surface,
+    background: bg,
+    mainBkg: signal,
+    nodeBorder: signalDeep,
+    nodeTextColor: bg,
     clusterBkg: 'transparent',
-    clusterBorder: '#a96a19',
-    titleColor: '#efb146',
-    edgeLabelBackground: '#111513',
-    actorBkg: '#efb146',
-    actorBorder: '#a96a19',
-    actorTextColor: '#0c0f0e',
-    actorLineColor: '#a96a19',
-    signalColor: '#efb146',
-    signalTextColor: '#e7ece8',
-    noteBkgColor: '#1b221f',
-    noteBorderColor: '#2e3733',
-    noteTextColor: '#e7ece8',
+    clusterBorder: signalDeep,
+    titleColor: signal,
+    edgeLabelBackground: surface,
+    actorBkg: signal,
+    actorBorder: signalDeep,
+    actorLineColor: signalDeep,
+    actorTextColor: bg,
+    signalColor: signal,
+    signalTextColor: fg,
+    noteBkgColor: quiet,
+    noteBorderColor: quietLine,
+    noteTextColor: fg,
   },
   flowchart: { curve: 'basis', padding: 25, htmlLabels: false },
   fontFamily: 'ui-monospace, monospace',
 })
+
+// Shared flowchart classes: charts tag nodes with `class id quiet|group|groupDim` instead of inline colors.
+const FLOWCHART_STYLES = `
+    classDef default fill:${signal},stroke:${signalDeep},stroke-width:2px,color:${bg}
+    classDef quiet fill:${quiet},stroke:${quietLine},stroke-width:2px,color:${fg}
+    classDef group fill:transparent,stroke:${signalDeep},stroke-width:1px,stroke-dasharray:5 4,color:${signal}
+    classDef groupDim fill:transparent,stroke:${signalDeep},stroke-width:1px,stroke-dasharray:5 4,color:${signalDeep}
+    linkStyle default stroke:${signal},stroke-width:2px`
+
+const withStyles = (chart: string) =>
+  /^\s*(flowchart|graph)\b/.test(chart) ? `${chart.trimEnd()}\n${FLOWCHART_STYLES}\n` : chart
 
 export default function Mermaid({ chart }: { chart: string }) {
   const [svg, setSvg] = useState('')
@@ -53,7 +67,7 @@ export default function Mermaid({ chart }: { chart: string }) {
 
   useEffect(() => {
     const id = `mermaid-${Math.random().toString(36).slice(2, 10)}`
-    mermaid.render(id, chart).then(async ({ svg }) => {
+    mermaid.render(id, withStyles(chart)).then(async ({ svg }) => {
       const DOMPurify = (await import('dompurify')).default
       setSvg(
         DOMPurify.sanitize(svg, {
@@ -89,7 +103,7 @@ export default function Mermaid({ chart }: { chart: string }) {
         ref={buttonRef}
         type="button"
         onClick={open}
-        className="focus-visible:ring-primary-400 block w-full cursor-zoom-in border-0 bg-transparent p-0 outline-none focus-visible:rounded-sm focus-visible:ring-2"
+        className="block w-full cursor-zoom-in border-0 bg-transparent p-0 outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-(--color-signal)"
         aria-label="Zoom diagram"
       >
         <div

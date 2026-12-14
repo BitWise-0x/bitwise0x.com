@@ -6,7 +6,7 @@ if errorlevel 1 pause
 exit /b
 #>
 # Connects this PC to the BitWise RustDesk server, ready to view or control a BitWise desktop.
-# Not installed: runs the official RustDesk 1.5.0 portable from %LOCALAPPDATA%, no admin rights.
+# Not installed: runs the official RustDesk 1.5.5 portable from %LOCALAPPDATA%, no admin rights.
 # Already installed: applies the same settings through RustDesk itself (one admin prompt).
 # Ends by opening RustDesk and closing this window; it stays open only to show a problem.
 $ErrorActionPreference = 'Stop'
@@ -18,8 +18,8 @@ trap {
 }
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-$Version = '1.5.0'
-$Sha256  = '8555777215510d83d2d61c9dc984e4fcc838bd7e79f9d18a42585431f5e8bb47'
+$Version = '1.5.5'
+$Sha256  = '24102101febd3cecd44a31b015c36221bb21bd5369a580435252b43353888cd9'
 $Config  = '0nI9s2dyV3Q3kld0hzQTp0VvNFSLR0K4lVOrYVWrsya2klMtB3S1MlWORjNVRkI6ISeltmIsISbvNmL4BTZzl2d0lmYus2clRGdzVncv8iOzBHd0hmI6ISawFmIsISbvNmL4BTZzl2d0lmYus2clRGdzVnciojI0N3boJye'
 # allow-websocket: the BitWise server is reached over HTTPS only
 $Options = [ordered]@{

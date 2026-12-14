@@ -3,9 +3,6 @@
 A Cloudflare Worker that serves the Umami Cloud tracker and its beacon endpoint
 from the site origin under `/i/*`.
 
-For the full integration (site config, tracking, acquisition), see
-[`docs/umami-analytics.md`](../../docs/umami-analytics.md).
-
 ## Routes
 
 | Request            | Upstream                   |

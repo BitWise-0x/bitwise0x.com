@@ -2,12 +2,12 @@
 # Connects this Mac to the BitWise RustDesk server, ready to view or control a BitWise desktop.
 # Double-click it (the first time macOS blocks it: System Settings > Privacy & Security > Open
 # Anyway), or paste into Terminal: bash <(curl -fsSL https://bitwise0x.com/connect/BitWise-RustDesk-macOS.command)
-# Not installed: copies the official RustDesk 1.5.0 into Applications, no password needed.
+# Not installed: copies the official RustDesk 1.5.5 into Applications, no password needed.
 # Installed as a service: applies the same settings through RustDesk itself (asks for your
 # password once). Ends by opening RustDesk; a double-clicked copy also closes its Terminal window.
 set -Eeuo pipefail
 
-VERSION='1.5.0'
+VERSION='1.5.5'
 CONFIG='0nI9s2dyV3Q3kld0hzQTp0VvNFSLR0K4lVOrYVWrsya2klMtB3S1MlWORjNVRkI6ISeltmIsISbvNmL4BTZzl2d0lmYus2clRGdzVncv8iOzBHd0hmI6ISawFmIsISbvNmL4BTZzl2d0lmYus2clRGdzVnciojI0N3boJye'
 SERVER='rustdesk.bitwise0x.com'
 # allow-websocket: the BitWise server is reached over HTTPS only
@@ -26,9 +26,9 @@ DISPLAY_OPTIONS=(
 )
 # uname -m reports x86_64 on Apple Silicon when Terminal runs under Rosetta; the sysctl does not
 if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" = 1 ]; then
-  ARCH=aarch64; SHA='3929b0a4321e7d0f561a317059798be882d65decc59681eb77061f8efe56fbf4'
+  ARCH=aarch64; SHA='9ba7e31579d205f8e45aa2701f476f0bd42800f816a98167adec51202c98eb0a'
 else
-  ARCH=x86_64;  SHA='1ca3cbfbe7f2bd28b50c93fcd50d4a0b671dc76d18be27cea99d3a65767eb526'
+  ARCH=x86_64;  SHA='394f9951c073bc5c6e26a99fe91da84f97287fb4ba933f626bd1afeb90a0120c'
 fi
 DAEMON=/Library/LaunchDaemons/com.carriez.RustDesk_service.plist
 PREFS="$HOME/Library/Preferences/com.carriez.RustDesk/RustDesk2.toml"

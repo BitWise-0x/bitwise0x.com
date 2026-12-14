@@ -1,7 +1,7 @@
 ---
 title: "Vaquero: Find and Round up Photos\u00a0and\u00a0Videos by\u00a0Face"
 date: '2026-11-19'
-lastmod: '2026-11-21'
+lastmod: '2026-12-14'
 tags: ['ai', 'projects', 'machine-learning', 'computer-vision', 'python', 'macos', 'privacy']
 draft: false
 summary: 'Finding every photo of one person across years of backups usually means scrolling by hand or uploading the whole collection to a cloud service. Vaquero learns a face from a few photos, then finds every photo & video it appears in and organizes them your way. Runs entirely offline. No photo or face ever leaves your Mac.'
@@ -135,6 +135,28 @@ If a run turns out to be a mistake, **Edit > Undo** takes back the last copy or 
 
 Cancelling a run is also safe. Every file is written to disk and checked before it takes its place, so even a full or unplugged drive never leaves a partial file behind, and a stopped copy or move picks up where it left off.
 
+## Trimming a Video
+
+---
+
+A video often holds the person for a minute out of an hour. A matched MOV, MP4 or M4V gets a **Trim** link at the end of its line in the log, and right-clicking its name offers **Trim to Person**. Either one cuts the video down to the stretches where the person is on screen, including the frames where they appear with others, and saves the result as a new video beside the original or in the destination folder. The original is left as it is.
+
+<ZoomableImage
+  src="/static/images/blog/vaquero/trim-menu.png"
+  alt="Right-click on a matched video in the log: Trim to Person"
+  width={960}
+  height={1180}
+/>
+
+Trim checks one frame a second across the whole video, then six a second around each sighting, so each cut lands within a sixth of a second of where the person enters or leaves. Apple's own encoder writes the new video at its highest quality, in HEVC or H.264, with the original's audio, capture date, location and title. An 86-minute 1080p video takes about eight minutes on an M1 Max, nearly all of it spent finding the person.
+
+<ZoomableImage
+  src="/static/images/blog/vaquero/trimming.webp"
+  alt="A trim running in the log, from progress to the finished video"
+  width={960}
+  height={1180}
+/>
+
 <ZoomableImage
   src="/static/images/blog/vaquero/first-launch.webp"
   alt="The face model downloading on first launch"
@@ -161,6 +183,6 @@ Vaquero takes a narrower view of the problem. It does not try to become a photo 
 
 ---
 
-Face recognition is no longer a research problem. Open models such as ArcFace are accurate, small enough to run on a laptop and fast on Apple Silicon. What I found missing was a simple tool that applies them to the files people actually have, spread across years of backups, without sending any of it to someone else's server. Vaquero is my attempt at that. You give it a few photos and a folder, check what it found, and decide what happens to the matches.
+Face recognition is no longer a research problem. Open models such as ArcFace are accurate, small enough to run on a laptop and fast on Apple Silicon. What I found missing was a simple tool that applies them to the files people actually have, spread across years of backups, without sending any of it to someone else's server. Vaquero is my attempt at that. You give it a few photos and a folder, check what it found, and decide what happens to the matches, down to trimming a video to the scenes they are in.
 
 Download it at [vaquero.bitwise0x.com](https://vaquero.bitwise0x.com).

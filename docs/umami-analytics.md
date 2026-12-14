@@ -419,7 +419,7 @@ cost at the price of losing Web Vitals.
   `utm_content`) are read from the landing URL's query string and shown under the
   dashboard's UTM report.
 
-The practical catch: links shared in Slack, Discord, email clients, and most
+The practical catch is that links shared in Slack, Discord, email clients, and most
 native mobile apps arrive with **no referrer**, so without a tag they show up as
 "Direct" and the source is lost.
 
@@ -460,5 +460,5 @@ grep -rl 'data-umami-event="outbound-click"' out | head
 curl -s https://bitwise0x.com/ | grep -oE 'data-performance[^,}]*|data-umami-event="search-open"'
 ```
 
-Live confirmation that events land is only visible on the Umami dashboard: click
+Live confirmation that events land is only visible on the Umami dashboard. Click
 an instrumented element and watch it appear under Events in Realtime.

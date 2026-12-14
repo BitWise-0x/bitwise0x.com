@@ -8,7 +8,7 @@ Thanks for your interest in contributing to the BitWise site.
 - Accessibility improvements
 - Documentation corrections
 
-**Content PRs** (new blog posts, edits to existing posts) are not accepted — all content is authored internally.
+**Content PRs** (new blog posts, edits to existing posts) are not accepted. All content is authored internally.
 
 ## Getting Started
 
@@ -21,11 +21,10 @@ Thanks for your interest in contributing to the BitWise site.
 
 This project uses prefixed commit messages:
 
-- `deploy:` — Triggers a GitHub Pages build
-- `seo:` — SEO-related changes
-- `fix:` — Bug fixes
-- `feat:` — New features
-- `chore:` — Maintenance and housekeeping
+- `seo:` SEO-related changes
+- `fix:` Bug fixes
+- `feat:` New features
+- `chore:` Maintenance and housekeeping
 
 ## Development
 
@@ -37,4 +36,4 @@ yarn build    # Production build
 
 ## Questions?
 
-Open an [issue](https://github.com/BitWise-0x/bitwise0x.com/issues) or reach out at [rob@bitwise0x.com](mailto:rob@bitwise0x.com).
+Open an [issue](https://github.com/BitWise-0x/bitwise0x.com/issues).

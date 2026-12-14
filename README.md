@@ -44,9 +44,9 @@ Open [http://localhost:3000](http://localhost:3000) to view the site locally.
 <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript"/>
 <img src="https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS"/>
 
-- **Next.js** (App Router) — SSG/SSR React framework
-- **TypeScript** — end-to-end type safety
-- **Tailwind CSS** — utility-first styling
+- **Next.js** (App Router), SSG/SSR React framework
+- **TypeScript**, end-to-end type safety
+- **Tailwind CSS**, utility-first styling
 
 </td>
 </tr>
@@ -58,8 +58,8 @@ Open [http://localhost:3000](http://localhost:3000) to view the site locally.
 <img src="https://img.shields.io/badge/Contentlayer-MDX-F97316?style=flat-square" alt="Contentlayer"/>
 <img src="https://img.shields.io/badge/GitHub_Pages-CI%2FCD-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub Pages"/>
 
-- **Contentlayer** — MDX-based content management with type-safe frontmatter
-- **GitHub Pages** — automated deployment via CI/CD, triggered by a `deploy:` prefix in the commit message
+- **Contentlayer**, MDX-based content management with type-safe frontmatter
+- **GitHub Pages**, static export published by GitHub Actions
 
 </td>
 </tr>
@@ -69,21 +69,17 @@ Open [http://localhost:3000](http://localhost:3000) to view the site locally.
 
 ---
 
-## Build & Deploy
+## Build
 
 ```bash
-# Production build
 yarn build
-
-# Deploy — GitHub Actions builds and publishes to GitHub Pages when a
-# commit pushed to main has a "deploy:" prefix in its message
 ```
 
 <br>
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+MIT License. See [LICENSE](LICENSE) for details.
 
 <br>
 

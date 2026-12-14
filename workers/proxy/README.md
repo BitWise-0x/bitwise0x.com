@@ -1,21 +1,10 @@
 # First-party analytics proxy
 
-A Cloudflare Worker that serves the Umami Cloud tracker from the site's own
-origin so content blockers do not strip it.
+A Cloudflare Worker that serves the Umami Cloud tracker and its beacon endpoint
+from the site origin under `/i/*`.
 
-For the full integration (site config, deploy flow, tracking, acquisition, and
-diagrams), see [`docs/umami-analytics.md`](../../docs/umami-analytics.md). This
-README covers the Worker itself.
-
-## Why
-
-Umami Cloud serves its script from `cloud.umami.is` and receives beacons at
-`cloud.umami.is/api/send`. Both are on the blocklists (EasyPrivacy and
-similar) that uBlock Origin, Brave, and Pi-hole enforce, so a large share of a
-developer audience never registers in the dashboard. The block is purely
-hostname matching; it says nothing about Umami, which is cookieless and
-privacy-first. Proxying the script and beacon through the apex under an opaque
-path (`/i/*`) removes the third-party hostname the lists key on.
+For the full integration (site config, tracking, acquisition), see
+[`docs/umami-analytics.md`](../../docs/umami-analytics.md).
 
 ## Routes
 
@@ -29,13 +18,9 @@ appends `/api/send` to it, so with `umamiHostUrl` set to
 `https://bitwise0x.com/i` the beacon lands on `/i/api/send`. The site also sets
 `src` to `https://bitwise0x.com/i/e.js`.
 
-The Worker forwards the visitor `User-Agent` and `x-umami-cache` headers and
-writes `CF-Connecting-IP` into `payload.ip` of the beacon body. Forwarding the
-IP as a header does not work: Umami Cloud is itself behind Cloudflare, whose
-edge stamps `cf-connecting-ip` with the Worker's egress address, and Umami
-ranks that header above `X-Forwarded-For`, so every visitor collapsed to one
-location. Umami trusts `payload.ip` over any header and geolocates it from its
-own database.
+The Worker forwards the visitor `User-Agent` and `x-umami-cache` headers. It
+writes the `CF-Connecting-IP` value into `payload.ip` of the beacon body, which
+Umami uses for geolocation.
 
 ## Deploy
 
@@ -45,9 +30,8 @@ npx wrangler login          # or set CLOUDFLARE_API_TOKEN
 npx wrangler deploy
 ```
 
-The zone `bitwise0x.com` must be active in the Cloudflare account (it is: the
-site already proxies through Cloudflare). The route in `wrangler.toml` binds
-`bitwise0x.com/i/*` to this Worker.
+The zone `bitwise0x.com` must be active in the Cloudflare account. The route in
+`wrangler.toml` binds `bitwise0x.com/i/*` to this Worker.
 
 ## Verify
 

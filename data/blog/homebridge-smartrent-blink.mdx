@@ -1,10 +1,10 @@
 ---
 title: 'Bridging into Apple HomeKit with Homebridge Plugins'
 date: '2026-03-06'
-lastmod: '2026-11-08'
+lastmod: '2026-12-15'
 tags: ['homebridge', 'homekit', 'smartrent', 'blink', 'typescript', 'iot', 'smart-home', 'projects']
 draft: false
-summary: 'Two Homebridge plugins that bring SmartRent devices and Blink cameras into Apple Home, with Blink doorbell presses arriving in a second or two over its push channel, and what each integration needed before HomeKit treated it like a native accessory.'
+summary: 'Two Homebridge plugins that bring SmartRent devices and Blink cameras into Apple Home, with Blink doorbell presses and motion arriving in a second or two over its push channel, and what each integration needed before HomeKit treated it like a native accessory.'
 description: 'Two Homebridge plugins that bring SmartRent devices and Blink cameras into Apple Home as native HomeKit accessories.'
 images: ['/static/videos/projects/homebridge-blink.jpg']
 video: '/static/videos/projects/homebridge-blink'
@@ -66,7 +66,7 @@ The platform plugin lifecycle is straightforward in concept: on startup, call th
   height={450}
 />
 
-Amazon Blink cameras are battery-powered, intermittently connected devices that communicate through a sync module, a small hub that bridges them to the Blink cloud. The API is REST-based and polling-driven; the only push channel belongs to Blink's own mobile app. Live streaming uses a proprietary IMMI protocol rather than RTSP. HomeKit's camera model is demanding: it expects SRTP video streams, snapshots on demand, and accurate motion events. Blink exposes none of this natively.
+Amazon Blink cameras are battery-powered, intermittently connected devices that communicate through a sync module, a small hub that bridges them to the Blink cloud. The API is REST-based and polling-driven; the only push channel belongs to Blink's own mobile app. Live streaming uses a proprietary IMMI protocol on most models, and RTSP on the XT and XT2. HomeKit's camera model is demanding: it expects SRTP video streams, snapshots on demand, and accurate motion events. Blink exposes none of this natively.
 
 Bridging all of it into HomeKit required integrating ffmpeg for live view transcoding, building a polling loop for motion detection that avoids hammering the API, and implementing a caching strategy for snapshots that keeps them available even when the live stream is not.
 
@@ -77,7 +77,7 @@ Bridging all of it into HomeKit required integrating ffmpeg for live view transc
 <Mermaid chart={`
 graph TB
     subgraph plugin["homebridge-blink-security"]
-        platform["BlinkPlatform\n(singular: true)"]
+        platform["BlinkSecurityPlatform\n(singular: true)"]
         oauth["OAuth 2.0 + PKCE\nToken Store + Refresh"]
         poller["Status Poller\nmotion + camera state"]
         camutils["@homebridge/camera-utils\nHAP camera session mgmt"]
@@ -119,6 +119,8 @@ graph TB
     fcm --> push
     push --> doorbell
     poller --> doorbell
+    push --> msensor
+    poller --> msensor
     class camutils,ffmpeg,blinkrest,immi,fcm quiet
     class plugin group
     class acc2 group
@@ -132,15 +134,17 @@ graph TB
 A single Blink camera accessory in HomeKit is not a simple service. It is a composite of several services layered onto one `PlatformAccessory`. The exact composition varies by camera model, but a typical outdoor or indoor camera exposes:
 
 - **`CameraController`**: the HomeKit camera service, handling live view negotiation and snapshot requests
-- **`MotionSensor`**: polled from the Blink API at a configurable interval
+- **`MotionSensor`**: polled from the Blink API at a configurable interval, and set by Blink's motion pushes when push notifications are on
 - **`BatteryService`**: battery level and low-battery alert (battery-powered models only)
 - **`TemperatureSensor`**: ambient temperature from the camera's onboard sensor
-- **`Switch` (privacy mode)**: suppresses snapshots when disarmed, presented as a standalone switch in Home
+- **`Switch` (privacy mode)**: hides the camera's thumbnail whether or not the system is armed, presented as a standalone switch in Home
 - **`Switch` (motion enabled)**: arms or disarms motion detection for the individual camera
 - **`Switch` (night vision)**: toggles IR night vision
 - **`Switch` (clip recording)**: momentary switch that triggers a clip recording in the Blink cloud
 
 Each Blink sync module surfaces as a separate **`SecuritySystem`** accessory, allowing the user to arm and disarm the entire Blink network for that module directly from Apple Home. The Video Doorbell model adds a **`Doorbell`** service, mapping doorbell presses to HomeKit's doorbell notification, from cloud polling or, with push notifications on, from Blink's push channel within a second or two. The Siren model maps to a single `Switch`.
+
+The plugin recognizes Blink's current lineup, including the Outdoor 4, Outdoor 2K+, XT2, Battery Doorbell 2K+ and Video Doorbell Wired 2K. Names HomeKit would reject are cleaned, a doubled "Blink" prefix is dropped, and names set in the Home app are kept.
 
 <ZoomableImage
   src="/static/images/blog/homebridge-smartrent-blink/homekit-security-system.jpg"
@@ -153,44 +157,30 @@ Each Blink sync module surfaces as a separate **`SecuritySystem`** accessory, al
 
 ---
 
-Blink does not push motion events to third-party clients. The plugin polls the Blink API on a configurable interval (`camera-motion-polling-seconds`, default 15) and compares the most recent motion event timestamp against the last known timestamp to determine whether new motion has occurred.
+The plugin polls the Blink API on a configurable interval (`camera-motion-polling-seconds`, default 15) and reads each camera's newest clip from Blink's v4 media list. With push notifications on, Blink's motion pushes arrive as motion starts, before the clip has uploaded, and the plugin checks the camera as soon as one lands.
 
-Accounts without a Blink subscription have an empty cloud clip list, so polling would never see motion. For them the plugin can read the Sync Module's local USB storage manifest instead (`local-storage-motion`, which engages automatically when the cloud list is empty).
+Accounts without a Blink subscription have an empty cloud clip list, so polling would never see motion. For them the plugin can read the Sync Module's local USB storage manifest instead (`local-storage-motion`, which engages automatically when the cloud list is empty or Blink refuses it).
 
-The naive implementation of immediately flipping `MotionDetected` true on a new event and false on the next poll that shows no new event produces rapid toggling when the API is polled frequently. A debounce window addresses this: once motion is detected, it stays reported as active for a minimum hold period before being cleared.
+Flipping `MotionDetected` true on a new clip and false on the next poll would toggle rapidly when the API is polled often. Instead, an event counts as motion for 90 seconds from when it happened, whether it came from a clip or a push, and only events recorded while the system is armed fire.
 
 ```typescript
-private async pollMotion(): Promise<void> {
-  const latestEvent = await this.api.getLatestMotionEvent(this.camera.id)
+// Simplified: the newest clip or motion push counts as motion
+// for MOTION_TRIGGER_DECAY seconds (90) from when it happened.
+async getMotionDetected(): Promise<boolean> {
+  if (!this.armed) return false
 
-  if (!latestEvent || latestEvent.timestamp === this.lastMotionTimestamp) {
-    // No new motion: check if hold window has elapsed
-    if (this.motionActive && Date.now() - this.motionDetectedAt > MOTION_HOLD_MS) {
-      this.motionActive = false
-      this.motionService
-        .getCharacteristic(this.Characteristic.MotionDetected)
-        .updateValue(false)
-    }
-    return
-  }
-
-  // New motion event detected
-  this.lastMotionTimestamp = latestEvent.timestamp
-  this.motionDetectedAt = Date.now()
-
-  if (!this.motionActive) {
-    this.motionActive = true
-    this.motionService
-      .getCharacteristic(this.Characteristic.MotionDetected)
-      .updateValue(true)
-    this.log.debug(`Motion detected on ${this.camera.name}`)
-  }
+  const lastMotion = await this.blink.getCameraLastMotion(this.networkID, this.cameraID)
+  const eventAt = Math.max(
+    Date.parse(lastMotion?.created_at ?? '') || 0,
+    this.lastPushMotion,
+  )
+  return Date.now() <= eventAt + MOTION_TRIGGER_DECAY * 1000
 }
 ```
 
-The polling interval is a configuration decision with real trade-offs. At 15 seconds, motion events are surfaced quickly enough to be useful for automations. Going shorter risks hitting Blink's API rate limits across accounts with many cameras. Going longer makes motion-triggered automations feel unresponsive.
+Without push notifications, the polling interval is a configuration decision with real trade-offs. At 15 seconds, motion events are surfaced quickly enough to be useful for automations. Going shorter risks hitting Blink's API rate limits across accounts with many cameras. Going longer makes motion-triggered automations feel unresponsive.
 
-Doorbell presses are the exception. Since version 2.1, the plugin can receive the same push notifications the Blink app gets. It signs in a second Blink session as the Android app, registers a Firebase Cloud Messaging token for it, and asks Blink to deliver that session's notifications to the plugin. A press then reaches HomeKit within a second or two, even on accounts without a Blink subscription, where polling never sees it at all. The protocol is unofficial, so it stays opt-in and polling remains the fallback.
+Push notifications take polling out of the critical path. Since version 2.1, the plugin can receive the same push notifications the Blink app gets. It signs in a second Blink session as the Android app, registers a Firebase Cloud Messaging token for it, and asks Blink to deliver that session's notifications to the plugin. A doorbell press then reaches HomeKit within a second or two, and since version 2.2 so does camera motion, even on accounts without a Blink subscription, where polling never sees a press at all. The protocol is unofficial, so it stays opt-in and polling remains the fallback.
 
 ### Live View: IMMI Streaming via ffmpeg
 
@@ -220,10 +210,12 @@ private buildFfmpegArgs(session: StreamingSession): string[] {
 
 A keepalive mechanism holds the IMMI session open for the duration of the HomeKit viewing session. Blink will terminate an idle IMMI session after a short timeout, so the plugin sends periodic keepalive signals while `camera-utils` reports the session as active.
 
-Blink cameras send sparse keyframes, so after any packet loss the Home app can stall until the next one arrives. For those cases the plugin has an opt-in `liveview-transcode` option that re-encodes the stream with libx264 and a keyframe every two seconds, at the resolution and bitrate HomeKit negotiated. XT cameras stream RTSP instead of IMMI and are always re-encoded.
+Blink cameras send sparse keyframes, so after any packet loss the Home app can stall until the next one arrives. For those cases the plugin has an opt-in `liveview-transcode` option that re-encodes the stream with libx264 and a keyframe every two seconds, at the resolution and bitrate HomeKit negotiated. XT and XT2 cameras stream RTSP instead of IMMI and are always re-encoded.
+
+A live view that drops is reconnected. When Blink refuses one, the log shows `LiveView refused by Blink:` with Blink's reason and the Home app shows the last thumbnail. The Mini Pan-Tilt 2K+ always gets `Mini is offline` (code 1929).
 
 > [!WARNING]
-> ffmpeg must be available on the host system. The [`ffmpeg-for-homebridge`](https://github.com/homebridge/ffmpeg-for-homebridge) package provides a bundled binary that works across common architectures, but with `liveview-transcode` on, or for XT cameras, the per-stream encoding load on Raspberry Pi hardware is non-trivial. If your host cannot sustain it, leave `liveview-transcode` off or set `enable-liveview` to `false` in the config; snapshots will still function.
+> ffmpeg must be available on the host system. The [`ffmpeg-for-homebridge`](https://github.com/homebridge/ffmpeg-for-homebridge) package provides a bundled binary that works across common architectures, but with `liveview-transcode` on, or for XT and XT2 cameras, the per-stream encoding load on Raspberry Pi hardware is non-trivial. If your host cannot sustain it, leave `liveview-transcode` off or set `enable-liveview` to `false` in the config; snapshots will still function.
 
 ### OAuth 2.0 and 2FA
 
@@ -251,7 +243,7 @@ Blink accounts change over time as cameras get sold, sync modules get removed, a
 
 The plugin rediscovers devices while it runs, not only at startup, and removes a cached accessory only when Blink confirms the device is gone, because removing it also discards its room, name, scenes and automations in HomeKit. A camera deleted in the Blink app leaves Apple Home about five minutes later. If the last camera or doorbell on the account is removed, Blink's empty list looks the same as a failed response, so the accessory is kept and the log names it.
 
-Blink represents one end of the integration spectrum: a polling-based REST API with only an unofficial push channel for doorbell presses, proprietary streaming, and demanding HomeKit camera requirements. SmartRent represents the other end entirely.
+Blink represents one end of the integration spectrum: a polling-based REST API with only an unofficial push channel for doorbell presses and motion, proprietary streaming, and demanding HomeKit camera requirements. SmartRent represents the other end entirely.
 
 ## The SmartRent Plugin
 
@@ -284,7 +276,7 @@ graph TB
             leak["LeakSensorAccessory"]
             motion["MotionSensorAccessory"]
             sw["SwitchAccessory"]
-            dimmer["DimmerAccessory"]
+            dimmer["SwitchMultilevelAccessory"]
         end
     end
 
@@ -305,7 +297,7 @@ graph TB
     class smartrent group
 `} />
 
-On initialization, the platform authenticates against the SmartRent REST API, fetches the full device list for the configured unit, and creates a `PlatformAccessory` for each device. It then opens a persistent WebSocket connection using the Phoenix protocol, subscribes to the device state channels, and routes incoming events to the appropriate accessory instances. REST is used for initial state hydration and for issuing commands; the WebSocket carries all state changes back.
+On initialization, the platform authenticates against the SmartRent REST API, fetches the full device list for the configured unit, and creates a `PlatformAccessory` for each device. It then opens a persistent WebSocket connection using the Phoenix protocol, subscribes to the device state channels, and routes incoming events to the appropriate accessory instances. REST is used for initial state hydration and for issuing commands; the WebSocket carries all state changes back. Devices are rediscovered every 15 minutes, so ones added to or removed from the unit appear in or leave Apple Home without a restart.
 
 ### Mapping Devices to HAP Services
 
@@ -349,7 +341,7 @@ this.thermostatService
   .onGet(() => this.resolveCurrentState(this.device))
 ```
 
-Lock jam detection is handled differently from the other state updates. SmartRent surfaces jams through a notification event rather than a standard device state field. The WebSocket handler watches for notification events on the lock channel and maps them to the `ObstructionDetected` characteristic, which is what HomeKit uses to signal a jam condition to the user.
+Lock jam detection is handled differently from the other state updates. SmartRent surfaces jams through a notification event rather than a standard device state field. The WebSocket handler watches for notification events on the lock channel and maps them to the `JAMMED` value of `LockCurrentState`, which is what HomeKit uses to signal a jam condition to the user.
 
 ### Real-Time Updates via Phoenix WebSocket
 
@@ -357,7 +349,7 @@ Lock jam detection is handled differently from the other state updates. SmartRen
 
 Polling for lock state is a bad experience. If someone uses a physical key or the SmartRent app to lock or unlock a door, Apple Home should reflect that within a second or two, not on the next polling interval. The Phoenix WebSocket channel makes this possible.
 
-[Phoenix](https://www.phoenixframework.org) is a real-time framework from the [Elixir](https://elixir-lang.org) ecosystem with a well-specified client protocol. The plugin implements the client-side handshake: a join message to subscribe to each device's channel, a heartbeat ping every 30 seconds to keep the connection alive, and a reconnection strategy if the socket drops.
+[Phoenix](https://www.phoenixframework.org) is a real-time framework from the [Elixir](https://elixir-lang.org) ecosystem with a well-specified client protocol. The plugin implements the client-side handshake: a join message to subscribe to each device's channel, a heartbeat ping every 30 seconds to keep the connection alive, and a reconnection strategy if the socket drops. Each device channel is joined once per connection, and a device whose channel the server closes is rejoined on its own.
 
 ```typescript
 // Handling a lock state event pushed from the Phoenix channel
@@ -403,6 +395,7 @@ The plugin exposes configuration through `config.schema.json`, which the Homebri
 
 | Field                     | Default  | Purpose                                    |
 | ------------------------- | -------- | ------------------------------------------ |
+| `name`                    | `SmartRent` | Platform name in Homebridge             |
 | `email`                   | required | SmartRent account email                    |
 | `password`                | required | SmartRent account password                 |
 | `tfaSecret`               | —        | TOTP seed for 2FA-enabled accounts         |
@@ -416,7 +409,7 @@ The plugin exposes configuration through `config.schema.json`, which the Homebri
 | `enableAutoLock`          | `false`  | Re-lock after configurable delay           |
 | `autoLockDelayInMinutes`  | `5`      | Auto-lock delay (1–1440 min)               |
 | `lowBatteryThreshold`     | `20`     | Low battery alert level (5–50%)            |
-| `excludeDevices`          | `[]`     | Device IDs to omit from HomeKit            |
+| `excludeDevices`          | —        | Device IDs to omit from HomeKit            |
 | `temperatureUnit`         | `fahrenheit` | Thermostat display unit (`fahrenheit` or `celsius`) |
 | `verboseLogging`          | `false`  | Detailed WebSocket, API and device logging |
 

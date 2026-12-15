@@ -103,7 +103,7 @@ A long scan does not need the window to stay open. Vaquero can live in the Dock,
 
 ---
 
-Nothing happens to the matches until you have seen them. They are listed in the log, and every file name opens the photo or video, so a doubtful one can be checked in a click. Right-clicking a name also offers **Show in Finder** and **Copy Path**.
+Nothing happens to the matches until you have seen them. They are listed in **Matches**, above the log, best first and sortable by any column. Double-clicking one opens the photo or video, so a doubtful one can be checked in a click, and right-clicking it also offers **Show in Finder** and **Copy Path**.
 
 <ZoomableImage
   src="/static/images/blog/vaquero/log-menu.png"
@@ -139,14 +139,7 @@ Cancelling a run is also safe. Every file is written to disk and checked before 
 
 ---
 
-A video often holds the person for a minute out of an hour. A matched MOV, MP4 or M4V gets a **Trim** link at the end of its line in the log, and right-clicking its name offers **Trim to Person**. Either one cuts the video down to the stretches where the person is on screen, including the frames where they appear with others, and saves the result as a new video beside the original or in the destination folder. The original is left as it is.
-
-<ZoomableImage
-  src="/static/images/blog/vaquero/trim-menu.png"
-  alt="Right-click on a matched video in the log: Trim to Person"
-  width={960}
-  height={1180}
-/>
+A video often holds the person for a minute out of an hour. With **Trim to the person** turned on under **Output**, **Round up** copies or moves the matches, then cuts each matched MOV, MP4 or M4V down to the stretches where the person is on screen, including the frames where they appear with others, one video after another. Each result is saved as a new video beside the placed one in the destination, and the placed video is left as it is.
 
 Trim checks one frame a second across the whole video, then six a second around each sighting, so each cut lands within a sixth of a second of where the person enters or leaves. Apple's own encoder writes the new video at its highest quality, in HEVC or H.264, with the original's audio, capture date, location and title. An 86-minute 1080p video takes about eight minutes on an M1 Max, nearly all of it spent finding the person.
 

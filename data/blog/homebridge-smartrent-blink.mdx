@@ -233,7 +233,7 @@ Push notifications use a second, separate sign-in. Blink only delivers pushes to
 
 HomeKit requests snapshots on a best-effort basis: for notifications, for the Home app tile view, and when live view is not active. Blink's snapshot endpoint is reliable but not instant, and the plugin does not want every HomeKit snapshot request to wait on a fresh API call.
 
-The solution is a cached thumbnail with a rate limit: while the Home app is requesting snapshots, the plugin asks a camera for a fresh thumbnail at most once per `camera-thumbnail-refresh-seconds` (default 3600), for cameras with motion detection enabled, and keeps it in memory. When HomeKit asks for a snapshot, the cached image is returned immediately. If live view is unavailable and the cache is cold (first startup, or a camera that went offline), the plugin attempts a fresh fetch with backoff before returning whatever it has.
+The solution is a cached thumbnail with a rate limit: while the Home app is requesting snapshots, the plugin asks a camera for a fresh thumbnail at most once per `camera-thumbnail-refresh-seconds` (default 3600), for cameras with motion detection enabled, and keeps it in memory. Refreshes are held while any live view is running and sent once viewing stops. When HomeKit asks for a snapshot, the cached image is returned immediately. If live view is unavailable and the cache is cold (first startup, or a camera that went offline), the plugin attempts a fresh fetch with backoff before returning whatever it has.
 
 ### Stale Accessory Cleanup
 

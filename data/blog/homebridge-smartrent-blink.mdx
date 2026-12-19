@@ -1,7 +1,7 @@
 ---
 title: 'Bridging into Apple HomeKit with Homebridge Plugins'
 date: '2026-03-06'
-lastmod: '2026-12-15'
+lastmod: '2026-12-19'
 tags: ['homebridge', 'homekit', 'smartrent', 'blink', 'typescript', 'iot', 'smart-home', 'projects']
 draft: false
 summary: 'Two Homebridge plugins that bring SmartRent devices and Blink cameras into Apple Home, with Blink doorbell presses and motion arriving in a second or two over its push channel, and what each integration needed before HomeKit treated it like a native accessory.'
@@ -212,7 +212,7 @@ A keepalive mechanism holds the IMMI session open for the duration of the HomeKi
 
 Blink cameras send sparse keyframes, so after any packet loss the Home app can stall until the next one arrives. For those cases the plugin has an opt-in `liveview-transcode` option that re-encodes the stream with libx264 and a keyframe every two seconds, at the resolution and bitrate HomeKit negotiated. XT and XT2 cameras stream RTSP instead of IMMI and are always re-encoded.
 
-A live view that drops is reconnected. When Blink refuses one, the log shows `LiveView refused by Blink:` with Blink's reason and the Home app shows the last thumbnail. The Mini Pan-Tilt 2K+ always gets `Mini is offline` (code 1929).
+A live view that drops is reconnected. When Blink refuses one, the log shows `LiveView refused by Blink:` with Blink's reason and the Home app shows the last thumbnail. The Mini Pan-Tilt 2K+ always gets `Mini is offline` (code 1929). A camera that Blink routes through its RMS relays shows snapshots in place of live view for the length of Blink's session.
 
 > [!WARNING]
 > ffmpeg must be available on the host system. The [`ffmpeg-for-homebridge`](https://github.com/homebridge/ffmpeg-for-homebridge) package provides a bundled binary that works across common architectures, but with `liveview-transcode` on, or for XT and XT2 cameras, the per-stream encoding load on Raspberry Pi hardware is non-trivial. If your host cannot sustain it, leave `liveview-transcode` off or set `enable-liveview` to `false` in the config; snapshots will still function.

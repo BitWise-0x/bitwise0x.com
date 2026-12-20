@@ -1,7 +1,7 @@
 ---
 title: 'Hands-off, Fully Automated MongoDB Replica Set Orchestrator for Docker Swarm'
 date: '2025-09-12'
-lastmod: '2026-12-19'
+lastmod: '2026-12-20'
 tags:
   [
     'docker',
@@ -277,10 +277,6 @@ openssl rand -base64 741 | docker secret create mongo-keyfile -
 
 The controller reports through the `dbcontroller` service log (`docker service logs <stack>_dbcontroller --follow`). Each entry is color-coded by level, with `PRIMARY` and `SECONDARY` highlighted, and the log records every detected IP change, the members added or removed, each reconfiguration result and the current primary on every pass of the monitoring loop. Setting `DEBUG: 1` on the service adds the full replica set configuration and each member's `hello` response. For a direct look at the replica set itself, `docker-mongodb_config-check.sh` runs `rs.status()` and `rs.config()` inside a MongoDB container from any manager node.
 
-## Real-World Performance
-
-In production across multiple environments, the system has demonstrated failover times of under 15 seconds from detection to new primary election, zero data loss when using appropriate write concerns (`w: "majority"`), automatic recovery of failed members when they return to a healthy state, and seamless scaling of members with no manual intervention required.
-
 ## Lessons Learned
 
 ### 1. **Startup State Timing**
@@ -349,12 +345,8 @@ docker service logs -f myapp-mongo-stack_dbcontroller
 ./docker-mongodb_config-check.sh
 ```
 
-## Future Enhancements
-
-Several improvements are in progress: automated backups with scheduled snapshots and retention policies, point-in-time recovery through oplog replay for disaster recovery scenarios, multi-region support for geographically distributed replica sets, automated TLS/SSL certificate management, and performance auto-tuning based on observed workload patterns.
-
 ## Conclusion
 
 The tension between stateful database requirements and ephemeral container orchestration is real, but it is not insurmountable. With the right automation layer in place, running MongoDB replica sets in Docker Swarm becomes not only feasible but operationally straightforward. Initialization, scaling, failover, and recovery all happen without manual intervention.
 
-The MongoDB Replica Set Manager has been running in production for over a year across multiple clusters, and the operational overhead has been minimal. The sidecar pattern has proven well-suited to this problem: by placing the orchestration logic alongside the database containers rather than in an external system, the controller can leverage Docker's own APIs for discovery and configuration with minimal latency and maximum accuracy. Check out the [repository on GitHub](https://github.com/BitWise-0x/MongoDB-ReplicaSet-Manager) for full documentation and deployment examples.
+The sidecar pattern suits this problem. With the orchestration logic beside the database containers, the controller uses Docker's own APIs for discovery and configuration. Check out the [repository on GitHub](https://github.com/BitWise-0x/MongoDB-ReplicaSet-Manager) for full documentation and deployment examples.

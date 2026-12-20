@@ -1,7 +1,7 @@
 ---
 title: 'Executing ComfyUI Workflows as Standalone Scripts'
 date: '2025-09-10'
-lastmod: '2026-02-16'
+lastmod: '2026-12-19'
 tags: ['ai', 'comfyui', 'python', 'generative-ai', 'diffusion', 'automation', 'machine-learning']
 draft: false
 summary: 'How I run ComfyUI workflows from plain Python without the web UI, and the executor and caching layer that make it practical.'
@@ -38,6 +38,9 @@ As part of this post, I will also be referencing the [SDXL Turbo workflow](https
 
 > [!IMPORTANT]
 > This solution works by importing ComfyUI's internal modules directly (`nodes`, `comfy_execution`, `execution`). These are not pip-installable packages. You need to run the script from within the ComfyUI directory or add it to your Python path.
+
+> [!WARNING]
+> The executor below targets ComfyUI before v0.3.45. Later releases made execution asynchronous, so `init_extra_nodes`, `validate_prompt` and `get_output_data` are coroutines that take a prompt ID, and `_map_node_over_list` is `_async_map_node_over_list`.
 
 ## Understanding the Workflow JSON Format
 

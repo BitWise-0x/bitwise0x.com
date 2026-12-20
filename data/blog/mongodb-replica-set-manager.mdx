@@ -1,7 +1,7 @@
 ---
 title: 'Hands-off, Fully Automated MongoDB Replica Set Orchestrator for Docker Swarm'
 date: '2025-09-12'
-lastmod: '2026-11-08'
+lastmod: '2026-12-19'
 tags:
   [
     'docker',
@@ -58,7 +58,7 @@ graph TB
     sock --> db2
     sock --> db3
 
-    ctrl -. "rs.initiate()\nrs.reconfig()\nrs.status()" .-> overlay
+    ctrl -. "rs.initiate()\nrs.reconfig()\nhello" .-> overlay
 
     db1 <-- "Replication" --> db2
     db1 <-- "Replication" --> db3
@@ -69,196 +69,213 @@ graph TB
     class overlay group
 `} />
 
-The **database** service runs MongoDB in global mode (one instance per Swarm node), configured with keyfile authentication and a health check sidecar. The **dbcontroller** is a Python-based sidecar that runs as a single replica constrained to a manager node. It mounts the Docker socket, giving it the ability to discover running tasks, inspect their network addresses, and execute commands inside MongoDB containers. An optional **nosqlclient** service provides a web interface for manual inspection.
+The **database** service runs MongoDB in global mode (one instance per Swarm node), configured with keyfile authentication and a health check script. The **dbcontroller** is a Python-based sidecar that runs as a single replica constrained to a manager node. It mounts the Docker socket, giving it the ability to discover running tasks, inspect their network addresses, and execute commands inside MongoDB containers. An optional **nosqlclient** service provides a web interface for manual inspection.
 
 ### Sidecar Controller
 
 The controller is the orchestration brain of the system. It monitors cluster health, handles replica set configuration, manages member discovery through Docker's APIs, and coordinates failover operations. By running on a manager node with access to the Docker socket, it can observe the full state of the Swarm and act on it autonomously.
 
 ```yaml
-# docker-compose.yml snippet
+# docker-compose-stack.yml (excerpt)
 services:
-  mongo:
-    image: mongo:7
-    command: mongod --replSet rs0 --bind_ip_all
-    deploy:
-      replicas: 3
-
-  mongo-controller:
-    image: bitwise/mongo-rs-controller:latest
-    environment:
-      - MONGO_REPLICA_SET_NAME=rs0
-      - MONGO_SERVICE_NAME=mongo
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
+  database:
+    image: mongo:${MONGO_VERSION}
+    entrypoint: [ "/usr/bin/mongod", "--keyFile", "/run/secrets/mongo-keyfile", "--replSet", "${REPLICASET_NAME}", "--dbpath", "/data/db", "--bind_ip", "0.0.0.0"]
+    secrets:
+      - source: mongo-keyfile
+        mode: 0400
+    # ...
+    healthcheck:
+      test: ["CMD-SHELL", "sh /mongo-healthcheck"]
+      interval: 1m
+      timeout: 15s
+      retries: 3
+      start_period: 10s
     deploy:
       mode: global
+
+  dbcontroller:
+    image: <registry>/mongo-replica-ctrl:latest
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      OVERLAY_NETWORK_NAME: ${BACKEND_NETWORK_NAME}
+      MONGO_SERVICE_NAME: ${MONGO_SERVICE_URI}
+      REPLICASET_NAME: ${REPLICASET_NAME}
+      MONGO_PORT: 27017
+      # ...
+    entrypoint: python /src/db-replica_ctrl.py
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints: [node.role==manager]
 ```
 
 ### Service Discovery
 
-Rather than relying on static configuration, the controller uses Docker Swarm's native task API for dynamic member discovery. It queries the running tasks for the MongoDB service, filters for those in a healthy running state, and extracts their overlay network IP addresses. This approach ensures that the controller always has an accurate view of the current cluster membership, regardless of how containers have been rescheduled.
+The controller uses Docker Swarm's native task API for dynamic member discovery. It queries the tasks of the MongoDB service whose desired state is running, keeps those whose current state is also running, and extracts each task's IP address on the overlay network named by `OVERLAY_NETWORK_NAME`. Docker API errors are retried with exponential backoff. This approach ensures that the controller always has an accurate view of the current cluster membership, regardless of how containers have been rescheduled.
 
-```javascript
-async function discoverMembers() {
-  const serviceName = process.env.MONGO_SERVICE_NAME
-  const tasks = await docker.listTasks({
-    filters: {
-      service: [serviceName],
-      'desired-state': ['running'],
-    },
-  })
+```python
+@backoff.on_exception(backoff.expo, docker.errors.APIError, max_tries=10)
+def get_running_tasks(mongo_service, desired_state="running"):
+    tasks = []
+    for t in mongo_service.tasks(filters={'desired-state': desired_state}):
+        if t['Status']['State'] == desired_state:
+            tasks.append(t)
+    return tasks
 
-  return tasks
-    .filter((task) => task.Status.State === 'running')
-    .map((task) => {
-      const ip = task.NetworksAttachments[0].Addresses[0].split('/')[0]
-      return `${ip}:27017`
-    })
-}
+
+def get_tasks_ips(tasks, overlay_network_name):
+    tasks_ips = []
+    for t in tasks:
+        for n in t['NetworksAttachments']:
+            if n['Network']['Spec']['Name'] == overlay_network_name:
+                ip = n['Addresses'][0].split('/')[0]  # clean prefix from ip
+                tasks_ips.append(ip)
+    return tasks_ips
 ```
 
 ### Replica Set Configuration Manager
 
 With an accurate member list in hand, the controller determines the appropriate action. If no existing replica set configuration is found, it initializes a new one. If a configuration exists but the member IPs have changed (as happens after a stack redeployment or node rescheduling), it reconfigures the replica set to reflect the current state. This detection runs continuously, ensuring that the replica set remains correctly configured through any infrastructure change.
 
-```javascript
-async function ensureReplicaSet() {
-  const members = await discoverMembers()
-  const config = await getReplicaSetConfig()
-
-  if (!config) {
-    // Initialize new replica set
-    await initializeReplicaSet(members)
-  } else {
-    // Update existing configuration
-    await updateReplicaSetMembers(config, members)
-  }
-}
+```python
+if len(current_member_ips) == 0:
+    # Starting from the scratch or a fresh deployment
+    logger.info("No previous replicaSet configuration found - proceeding with fresh initialization...")
+    current_member_ips = set(mongo_tasks_ips)
+    init_replica(mongo_tasks, current_member_ips, replicaset_name, mongo_port, mongo_root_username, mongo_root_password)
+    setup_initial_database(current_member_ips, mongo_port, mongo_root_username, mongo_root_password, initdb_database, initdb_user, initdb_password)
+elif set(current_member_ips) != set(mongo_tasks_ips):
+    # Redeployment detected - existing config but different IPs
+    logger.info("Redeployment detected - updating configuration immediately...")
+    update_config(primary_ip, current_member_ips, set(mongo_tasks_ips), mongo_port, mongo_root_username, mongo_root_password)
+    current_member_ips = set(mongo_tasks_ips)
+    primary_ip = get_primary_ip(mongo_tasks_ips, mongo_port, mongo_root_username, mongo_root_password)
+else:
+    logger.info("Existing replicaSet configuration matches current deployment - monitoring for changes...")
 ```
 
 ## Key Features
 
 ### Automatic Initialization
 
-On a fresh deployment, the controller waits for all MongoDB instances to report as healthy, discovers the full set of cluster members via the Swarm task API, initializes the replica set with an optimal configuration, and establishes authentication and access controls, including the creation of an admin user and the initial application database. The entire process requires no manual intervention.
+On a fresh deployment, the controller waits until the `database` service runs one task on every active Swarm node, checking every 10 seconds for up to 40 attempts. It then looks for an existing configuration on each member. When none is found, it builds a configuration from the task IPs and runs `rs.initiate()` through `mongosh` inside a MongoDB container, which works on a keyfile-secured deployment before any user exists. Once a primary is elected, it creates the root user, then the initial application database with its own `dbOwner` user. The entire process requires no manual intervention.
 
-```javascript
-async function initializeReplicaSet(members) {
-  const config = {
-    _id: process.env.MONGO_REPLICA_SET_NAME,
-    members: members.map((host, idx) => ({
-      _id: idx,
-      host: host,
-      priority: idx === 0 ? 2 : 1, // Prefer first member as primary
-    })),
-  }
+```python
+def create_mongo_config(tasks_ips, replicaset_name, mongo_port):
+    # ...
+    members = []
+    for i, ip in enumerate(tasks_ips):
+        members.append({
+          '_id': i,
+          'host': "{}:{}".format(ip, mongo_port)
+        })
+    config = {
+        '_id': replicaset_name,
+        'members': members,
+        'version': 1
+        # 'term': 1  # Mongo manages 'term' automatically for config
+    }
 
-  await mongo.admin().command({
-    replSetInitiate: config,
-  })
-
-  console.log('✓ Replica set initialized successfully')
-}
+# init_replica(): initiate on the first MongoDB container
+initCommand = f"rs.initiate({config_str});"
+clusterCreateExecRes = mongoContainer.exec_run(f"mongosh --quiet --eval '{initCommand}'")
+if clusterCreateExecRes.exit_code != 0:
+    raise PyMongoError(clusterCreateExecRes.output.decode())
 ```
 
 ### Dynamic Scaling
 
-Scaling the MongoDB cluster is as simple as updating the Swarm service replica count. The controller's continuous monitoring loop detects new members joining or existing members departing, reconfigures the replica set accordingly, waits for initial sync to complete on newly added nodes, and updates priorities and votes to reflect the new topology.
+The `database` service runs in global mode, so replica set membership follows the Swarm nodes. Joining a node to the Swarm starts a MongoDB task on it, and draining or losing a node removes its task. The controller's monitoring loop compares the running task IPs with the configured members every 10 seconds, adds new members, removes departed ones, and applies the result with `replSetReconfig`.
 
-```bash
-# Scale from 3 to 5 members
-docker service scale mongo_mongo=5
+```python
+# Watch for IP changes. If IPs remain stable we assume MongoDB maintains the replicaset working fine.
+while True:
+    time.sleep(10)
+    new_member_ips = set(get_tasks_ips(get_running_tasks(mongo_service), overlay_network_name))
+    if current_member_ips.symmetric_difference(new_member_ips):
+        logger.info("Detected change in member IPs - Updating configuration...")
+        update_config(primary_ip, current_member_ips, new_member_ips, mongo_port, mongo_root_username, mongo_root_password)
+    current_member_ips = new_member_ips
+    primary_ip = get_primary_ip(new_member_ips, mongo_port, mongo_root_username, mongo_root_password)
 ```
 
 ### Automatic Failover
 
-When a node fails, the system responds through a multi-stage process. Health checks identify the failed member within approximately five seconds. The remaining members elect a new primary, typically completing within ten seconds. When the failed node recovers, it is automatically re-added to the replica set. Throughout this process, clients experience zero downtime as they reconnect automatically via the replica set connection string.
+When a node fails, the system responds in stages. MongoDB detects the unreachable primary itself, and the remaining members elect a new one, which with default settings typically takes no more than about 12 seconds. On the Swarm side, the `database` health check pings `mongod` once a minute (15 second timeout, 3 retries), and the controller compares the running task IPs with the configured members every 10 seconds. When a failed member's task disappears, the controller removes it from the configuration. If that member was the primary, the controller waits up to a minute for MongoDB to elect a new one, and if none appears it picks a surviving member and forces the reconfiguration. When the failed node recovers, its new task IP is added back to the replica set. Clients using the replica set connection string reconnect to the new primary on their own, and writes resume once the election completes.
 
-```javascript
-async function monitorHealth() {
-  setInterval(async () => {
-    const status = await mongo.admin().command({ replSetGetStatus: 1 })
+```python
+if primary_ip in to_remove or primary_ip is None:
+    logger.info("Config update - Primary ({}) no longer available".format(primary_ip))
+    force = True
 
-    status.members.forEach((member) => {
-      if (member.health === 0 && member.stateStr !== 'REMOVED') {
-        console.warn(`⚠ Member ${member.name} is unhealthy`)
-        // Controller will automatically handle removal/re-add
-      }
-    })
-  }, 5000)
-}
+    # Let's see if a new primary was elected
+    attempts = 6
+    primary_ip = None
+    # ...
+    if all_nodes_uninitialized and len(new_ips) > 0:
+        attempts = 0  # Skip the waiting loop
+    else:
+        while attempts and not primary_ip:
+            time.sleep(10)
+            primary_ip = get_primary_ip(list(new_ips), mongo_port, mongo_root_username, mongo_root_password)
+            attempts -= 1
+
+    if primary_ip is None:
+        old_members = list(new_ips - to_add)
+        primary_ip = old_members[0] if old_members else list(new_ips)[0]
+        logger.info("Config update - Choosing {} as the new primary".format(primary_ip))
 ```
 
 ## Production Deployment
 
-Deploying the replica set in a production environment requires attention to three areas of configuration: network isolation, persistent storage, and resource constraints.
+Deploying the replica set in a production environment requires attention to three areas of configuration: network isolation, persistent storage, and member authentication.
 
 ### Network Configuration
 
-An encrypted overlay network ensures that all inter-node communication remains secure and isolated from other Swarm services.
+An encrypted overlay network ensures that all inter-node communication remains secure and isolated from other Swarm services. `deploy.sh` creates it before deploying the stack, with a fixed subnet to avoid overlaps with existing networks:
+
+```bash
+docker network create --opt encrypted -d overlay --subnet=10.0.15.0/24 --gateway=10.0.15.1  ${BACKEND_NETWORK_NAME}
+```
+
+The stack file attaches every service to it as an external network, and `remove.sh` leaves it in place for the next deployment.
 
 ```yaml
 networks:
-  mongo-cluster:
-    driver: overlay
-    attachable: true
-    driver_opts:
-      encrypted: 'true'
+  backend:
+    name: ${BACKEND_NETWORK_NAME}
+    external: true
 ```
 
 ### Storage Strategy
 
-Volume mounts with bind devices provide the durability guarantees that a production database demands, ensuring data survives container recreation and node rescheduling.
+Each MongoDB instance keeps its data and its config database on named volumes. They are declared external with stack-prefixed names, so data survives a stack removal and redeployment, and global mode keeps a single instance per node, so no two instances share a data directory.
 
 ```yaml
 volumes:
-  mongo-data:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: /mnt/mongodb/data
+  # NOTE: Must use 'external' for db volumes so they're not recreated during redeployments
+  mongodata:
+    external: true
+    name: ${STACK_NAME}_mongodata
+  mongoconfigdb:
+    external: true
+    name: ${STACK_NAME}_mongoconfigdb
 ```
 
-### Resource Limits
+### Keyfile Authentication
 
-Appropriate resource constraints prevent the database from consuming more than its share of host resources, while reservations guarantee a minimum allocation that ensures consistent performance under load.
+Replica set members authenticate to each other with a shared keyfile. `deploy.sh` generates it and stores it as a Docker secret, which the `database` service mounts with mode `0400` at `/run/secrets/mongo-keyfile` and passes to `mongod --keyFile`.
 
-```yaml
-deploy:
-  resources:
-    limits:
-      cpus: '2'
-      memory: 4G
-    reservations:
-      cpus: '1'
-      memory: 2G
+```bash
+openssl rand -base64 741 | docker secret create mongo-keyfile -
 ```
 
 ## Monitoring & Observability
 
-The controller exposes a Prometheus-compatible metrics endpoint that surfaces the essential health indicators of the replica set: total member count, healthy member count, and primary availability.
-
-```javascript
-// Metrics endpoint
-app.get('/metrics', async (req, res) => {
-  const status = await getReplicaSetStatus()
-
-  res.send(`
-# HELP mongodb_rs_members_total Total replica set members
-mongodb_rs_members_total ${status.members.length}
-
-# HELP mongodb_rs_healthy_members Healthy replica set members
-mongodb_rs_healthy_members ${status.members.filter((m) => m.health === 1).length}
-
-# HELP mongodb_rs_primary Current primary node
-mongodb_rs_primary ${status.members.find((m) => m.stateStr === 'PRIMARY') ? 1 : 0}
-  `)
-})
-```
-
-These metrics integrate naturally with Grafana for visualization, providing dashboards that cover replica set member status, replication lag between primary and secondaries, connection pool utilization, and operation latencies across the cluster.
+The controller reports through the `dbcontroller` service log (`docker service logs <stack>_dbcontroller --follow`). Each entry is color-coded by level, with `PRIMARY` and `SECONDARY` highlighted, and the log records every detected IP change, the members added or removed, each reconfiguration result and the current primary on every pass of the monitoring loop. Setting `DEBUG: 1` on the service adds the full replica set configuration and each member's `hello` response. For a direct look at the replica set itself, `docker-mongodb_config-check.sh` runs `rs.status()` and `rs.config()` inside a MongoDB container from any manager node.
 
 ## Real-World Performance
 
@@ -266,24 +283,29 @@ In production across multiple environments, the system has demonstrated failover
 
 ## Lessons Learned
 
-### 1. **DNS Resolution Timing**
+### 1. **Startup State Timing**
 
-Docker Swarm's DNS can take several seconds to update after a topology change, and code that queries DNS immediately after a scaling event will often see stale results. Implementing retry logic with reasonable timeouts is essential to avoid false negatives during member discovery.
+A Swarm task reports as running before `mongod` is ready, and a member that is still loading its configuration answers `replSetGetConfig` with `NotYetInitialized`, the same answer a never-initialized member gives. Acting on the first answer makes a restarting cluster look like a fresh one. The controller first waits until the `database` service runs one task on every active node (40 checks, 10 seconds apart), then retries the configuration lookup up to three times, 10 seconds apart, while every member reports `NotYetInitialized`, before it treats the deployment as new.
 
-```javascript
-async function waitForDNS(serviceName, expectedCount, timeout = 60000) {
-  const startTime = Date.now()
+```python
+for attempt in range(max_retries):
+    # ...
+    for t in mongo_tasks_ips:
+        # ...
+        try:
+            config = mc.admin.command("replSetGetConfig")['config']
+            # ...
+        except pm.errors.OperationFailure as of:
+            # Check for "NotYetInitialized" - this is a transitional state, not permanent
+            if getattr(of, 'code', None) == 94 or 'NotYetInitialized' in str(of):
+                not_yet_initialized_count += 1
+            # ...
 
-  while (Date.now() - startTime < timeout) {
-    const members = await discoverMembers(serviceName)
-    if (members.length >= expectedCount) {
-      return members
-    }
-    await sleep(2000)
-  }
-
-  throw new Error('DNS resolution timeout')
-}
+    # If all nodes are in "NotYetInitialized" state and we have retries left, wait and try again
+    if not_yet_initialized_count == len(mongo_tasks_ips) and attempt < max_retries - 1:
+        time.sleep(retry_delay)
+    else:
+        break
 ```
 
 ### 2. **Write Concern is Critical**
@@ -299,32 +321,32 @@ await collection.insertOne(
 
 ### 3. **Connection String Format**
 
-Using the replica set connection string format rather than a single-host address is what enables the MongoDB driver to handle failover transparently. It allows the driver to automatically discover all members, route writes to the current primary, distribute reads across secondaries when configured to do so, and reconnect seamlessly when a failover occurs.
+A connection string that names the replica set lets the MongoDB driver handle failover transparently. The recipe's URI names the `database` service and the replica set, and the driver discovers the remaining members from there. It routes writes to the current primary, distributes reads across secondaries when configured to do so, and reconnects when a failover occurs.
 
 ```
-mongodb://mongo1,mongo2,mongo3/?replicaSet=rs0&readPreference=primaryPreferred
+mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@database:27017/?replicaSet=${REPLICASET_NAME}
 ```
 
 ## Getting Started
 
-The repository provides everything needed to deploy a production-ready MongoDB cluster on an existing Swarm. Clone it, review and customize the stack file to match your environment, and deploy.
+The repository provides everything needed to deploy a production-ready MongoDB cluster on an existing Swarm. Clone it, set the variables in `mongo-rs.env`, add your application service to `docker-compose-stack.yml` if needed, and run `deploy.sh` from a manager node. The script creates the encrypted overlay network and the keyfile secret, then deploys the stack.
 
 ```bash
 # Clone the repository
 git clone https://github.com/BitWise-0x/MongoDB-ReplicaSet-Manager
+cd MongoDB-ReplicaSet-Manager
 
-# Review and customize the stack file
-vim docker-stack.yml
+# Set the stack name, replica set name and credentials
+vim mongo-rs.env
 
-# Deploy to your Swarm cluster
-docker stack deploy -c docker-stack.yml mongodb
+# Create the network and keyfile secret, deploy the stack
+./deploy.sh
 
-# Monitor initialization
-docker service logs -f mongodb_controller
+# Monitor initialization (default STACK_NAME)
+docker service logs -f myapp-mongo-stack_dbcontroller
 
-# Verify replica set status
-docker exec $(docker ps -q -f name=mongodb_mongo) \
-  mongo --eval "rs.status()"
+# Verify replica set status (rs.status() and rs.config())
+./docker-mongodb_config-check.sh
 ```
 
 ## Future Enhancements

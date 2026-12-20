@@ -1,7 +1,7 @@
 ---
 title: "Vaquero: Find and Round up Photos\u00a0and\u00a0Videos by\u00a0Face"
 date: '2026-11-19'
-lastmod: '2026-12-14'
+lastmod: '2026-12-19'
 tags: ['ai', 'projects', 'machine-learning', 'computer-vision', 'python', 'macos', 'privacy']
 draft: false
 summary: 'Finding every photo of one person across years of backups usually means scrolling by hand or uploading the whole collection to a cloud service. Vaquero learns a face from a few photos, then finds every photo & video it appears in and organizes them your way. Runs entirely offline. No photo or face ever leaves your Mac.'
@@ -88,7 +88,7 @@ Videos are handled in the same way. Vaquero samples ten evenly spaced frames by 
   height={938}
 />
 
-Both models run on the Neural Engine and the GPU through Core ML, and reading, decoding and recognition overlap. On an M1 Max a folder of 12-megapixel JPEGs goes by at about 20 photos a second. HEIC photos take a little longer to decode.
+Both models run on the Neural Engine and the GPU through Core ML, and reading, decoding and recognition overlap. On an M1 Max a folder of 12-megapixel JPEGs goes by at about 40 photos a second. HEIC photos take a little longer to decode.
 
 A long scan does not need the window to stay open. Vaquero can live in the Dock, in the menu bar or in both, and with the menu bar icon, closing the window leaves it running there. While a job runs, the icon's amber scan line sweeps, and its menu shows the progress along with **Cancel** and **Undo**, without opening the window.
 
@@ -103,7 +103,7 @@ A long scan does not need the window to stay open. Vaquero can live in the Dock,
 
 ---
 
-Nothing happens to the matches until you have seen them. They are listed in **Matches**, above the log, best first and sortable by any column. Double-clicking one opens the photo or video, so a doubtful one can be checked in a click, and right-clicking it also offers **Show in Finder** and **Copy Path**.
+Nothing happens to the matches until you have seen them. They are listed in **Matches**, above the log, as the scan finds them, best first and sortable by any column. Double-clicking one opens the photo or video, so a doubtful one can be checked in a click, and right-clicking it also offers **Show in Finder** and **Copy Path**.
 
 <ZoomableImage
   src="/static/images/blog/vaquero/log-menu.png"
@@ -141,7 +141,7 @@ Cancelling a run is also safe. Every file is written to disk and checked before 
 
 A video often holds the person for a minute out of an hour. With **Trim to the person** turned on under **Output**, **Round up** copies or moves the matches, then cuts each matched MOV, MP4 or M4V down to the stretches where the person is on screen, including the frames where they appear with others, one video after another. Each result is saved as a new video beside the placed one in the destination, and the placed video is left as it is.
 
-Trim checks one frame a second across the whole video, then six a second around each sighting, so each cut lands within a sixth of a second of where the person enters or leaves. Apple's own encoder writes the new video at its highest quality, in HEVC or H.264, with the original's audio, capture date, location and title. An 86-minute 1080p video takes about eight minutes on an M1 Max, nearly all of it spent finding the person.
+Trim checks one frame a second across the whole video, then six a second around each sighting, so each cut lands within a sixth of a second of where the person enters or leaves. Apple's own encoder writes the new video at its highest quality, in HEVC or H.264, with the original's audio, capture date, location and title. An 86-minute 1080p video takes about five minutes on an M1 Max, nearly all of it spent finding the person.
 
 <ZoomableImage
   src="/static/images/blog/vaquero/trimming.webp"

@@ -1,7 +1,7 @@
 ---
 title: 'Automated Market Makers (AMM) Explained'
 date: '2025-11-14'
-lastmod: '2026-02-16'
+lastmod: '2026-12-19'
 tags: ['defi', 'blockchain', 'cryptocurrency', 'finance', 'web3', 'trading']
 draft: false
 summary: 'How decentralized exchanges price trades without an order book. I walk through the liquidity pools and pricing formulas behind Uniswap, SushiSwap, Balancer, and Curve, and how each one built on the last.'
@@ -232,7 +232,7 @@ Liquidity tokens are also not used for bookkeeping sake and can be used for yiel
 
 In Uniswap a pool consists of two assets, predominantly a very popular token like Ethereum and a less popular one. What happens when a user wants to trade between two less popular tokens? She would need to do multiple trades incurring higher transaction fees in the process. The two asset pool structure is also not capital efficient for liquidity providers who could potentially get more transaction fees if capital can flow freely across pools.
 
-[Balancer](https://balancer.fi/) was born out of a research project at BlockScience in 2018, founded by Fernando Martinelli and Mike McDonald. It was created with the idea of smart pools that allows for greater customizability. It allows up to 8 assets in a pool with arbitrary weights and fees, which can be dynamically adjusted and allow for more complex logic to be programmed. Thus, pools in Balancer can be thought of as "inverse exchange traded funds (ETFs)". Like ETFs they are continuously rebalanced but differ as liquidity providers are paid for providing capital. Their [documentation](https://balancer.fi/whitepaper.pdf) summarises it well:
+[Balancer](https://balancer.fi/) was born out of a research project at BlockScience in 2018, founded by Fernando Martinelli and Mike McDonald. It was created with the idea of smart pools that allows for greater customizability. It allows up to 8 assets in a pool with arbitrary weights and fees, which can be dynamically adjusted and allow for more complex logic to be programmed. Thus, pools in Balancer can be thought of as "inverse exchange traded funds (ETFs)". Like ETFs they are continuously rebalanced but differ as liquidity providers are paid for providing capital. Their [documentation](https://docs.balancer.fi/whitepaper.pdf) summarises it well:
 
 > "Balancer turns the concept of an index fund on its head: instead of paying fees to portfolio managers to rebalance your portfolio, you collect fees from traders, who rebalance your portfolio by following arbitrage opportunities."
 
@@ -312,8 +312,8 @@ Whether algorithmic protocols will complement or eventually challenge traditiona
 
 ## Related Resources
 
-- [Uniswap v2 whitepaper](https://uniswap.org/docs/v2/advanced-topics/understanding-returns/)
-- [Balancer whitepaper](https://balancer.fi/whitepaper.pdf)
+- [Uniswap v2 whitepaper](https://app.uniswap.org/whitepaper.pdf)
+- [Balancer whitepaper](https://docs.balancer.fi/whitepaper.pdf)
 - [Curve stableswap whitepaper](https://curve.fi/files/stableswap-paper.pdf)
 - [Calculating the value of a liquidity provider token](https://dailydefi.org/articles/lp-token-value-calculation/)
 - [Understanding Uniswap returns](https://pintail.medium.com/understanding-uniswap-returns-cc593f3499ef)

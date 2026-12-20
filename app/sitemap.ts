@@ -15,10 +15,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     lastModified: post.lastmod || post.date,
   }))
 
-  const latestPost = publishedPosts.sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-  )[0]
-  const latestDate = latestPost?.date ?? new Date().toISOString().split('T')[0]
+  const latestDate =
+    publishedPosts
+      .map((post) => post.lastmod || post.date)
+      .sort((a, b) => new Date(a).getTime() - new Date(b).getTime())
+      .at(-1) ?? new Date().toISOString().split('T')[0]
 
   const routes = ['', 'blog', 'projects', 'tags', 'about'].map((route) => ({
     url: `${siteUrl}/${route}`,

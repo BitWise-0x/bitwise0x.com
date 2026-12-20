@@ -1,7 +1,7 @@
 ---
 title: "Open WebUI Ultimate Stack: Fully customized frontend for the multi-LLM era"
 date: '2026-03-10'
-lastmod: '2026-11-08'
+lastmod: '2026-12-19'
 tags:
   [
     'ai',
@@ -17,7 +17,7 @@ tags:
     'self-hosted',
   ]
 draft: false
-summary: 'A production Docker deployment of Open WebUI with RAG, private search, OCR, and MCP tooling, plus 35 tools, filters, and function pipes installed automatically.'
+summary: 'A production Docker deployment of Open WebUI with RAG, private search, OCR, and MCP tooling, plus 34 tools, filters, and function pipes installed automatically.'
 images: ['/static/images/blog/open-webui-ultimate-stack/hero.jpg']
 video: '/static/videos/projects/openwebui'
 authors: ['default']
@@ -31,7 +31,7 @@ The conversation around large language models has quietly shifted. The question 
 
 I spent months running Open WebUI in various configurations, progressively layering services around it as my needs grew: PostgreSQL for durability, then pgvector for proper RAG, then SearXNG for private search augmentation, then Tika for document parsing. Each addition required its own configuration, its own health checks, its own secrets. The tools I wanted to use had to be installed manually through the admin panel after every redeployment. It became clear that the real work was not in Open WebUI itself but in the operational scaffolding around it.
 
-[open-webui-ultimate-stack](https://github.com/BitWise-0x/open-webui-ultimate-stack) is the result of consolidating that scaffolding into a single, reproducible deployment. It is not a fork of Open WebUI but a composition: eight services wired together with health checks, secrets management, and automated tool deployment, designed to run Open WebUI the way it was meant to be run. The stack ships with 35 tools, filters, and function pipes that are automatically deployed on every startup, covering everything from academic research to image generation to multi-model orchestration.
+[open-webui-ultimate-stack](https://github.com/BitWise-0x/open-webui-ultimate-stack) is the result of consolidating that scaffolding into a single, reproducible deployment. It is not a fork of Open WebUI but a composition: nine services wired together with health checks, secrets management, and automated tool deployment, designed to run Open WebUI the way it was meant to be run. The stack ships with 34 tools, filters, and function pipes that are automatically deployed on every startup, covering everything from academic research to image generation to multi-model orchestration.
 
 ## What Open WebUI Brings to the Table
 
@@ -56,7 +56,7 @@ The ultimate stack addresses both sides of this equation: the infrastructure tha
 
 ---
 
-Every service in the stack exists because Open WebUI benefits from it directly. There are no decorative components. The topology is straightforward: Open WebUI sits at the center, and seven supporting services fill specific gaps in its default deployment.
+Every service in the stack exists because Open WebUI benefits from it directly. There are no decorative components. The topology is straightforward: Open WebUI sits at the center, and eight supporting services fill specific gaps in its default deployment.
 
 <Mermaid chart={`
 graph TB
@@ -66,7 +66,7 @@ graph TB
     subgraph core["Core Data"]
         direction LR
         db["PostgreSQL 17\npgvector:pg17\n:5432"]
-        redis["Valkey\nvalkey:9-alpine\n:6379"]
+        redis["Valkey\nvalkey:9.2-alpine\n:6379"]
     end
 
     subgraph search["Search & Documents"]
@@ -79,6 +79,7 @@ graph TB
         direction LR
         edgetts["Edge TTS\nopenai-edge-tts\n:5050"]
         mcpo["MCPO Server\nMCP-to-OpenAPI\n:8000"]
+        jupyter["Jupyter\ncode interpreter\nisolated network"]
     end
 
     tools["tools-init\npython:3.12-slim\none-shot deploy"]
@@ -102,11 +103,11 @@ graph TB
 
 **[Apache Tika](https://tika.apache.org)** with [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) extracts text from PDFs, Office documents, and images. This feeds directly into the RAG pipeline, making scanned documents and image-embedded text searchable alongside plain text uploads.
 
-**[Edge TTS](https://github.com/travisvn/openai-edge-tts)** provides local text-to-speech synthesis using Microsoft Edge voices, exposed through an OpenAI-compatible API. No external TTS service required.
+**[Edge TTS](https://github.com/travisvn/openai-edge-tts)** provides text-to-speech with Microsoft Edge voices, exposed through an OpenAI-compatible API.
 
 **[MCPO](https://github.com/open-webui/mcpo)** bridges the [Model Context Protocol](https://modelcontextprotocol.io) into Open WebUI by exposing MCP tool servers as OpenAPI-compatible REST endpoints. This is how external MCP servers (GitHub, filesystem, databases) become available to models running inside Open WebUI.
 
-**tools-init** is a one-shot Python container that runs on every deployment. It authenticates with Open WebUI's REST API and pushes all 35 tools, filters, and function pipes into the instance. More on this in the auto-deployment section below.
+**tools-init** is a one-shot Python container that runs on every deployment. It authenticates with Open WebUI's REST API and pushes all 34 tools, filters, and function pipes into the instance. More on this in the auto-deployment section below.
 
 All services communicate over a single backend network (Docker bridge for standalone, encrypted overlay for Swarm). Health checks gate startup ordering, and the tools-init container waits for Open WebUI's database health endpoint before attempting any API calls.
 
@@ -121,7 +122,7 @@ All services communicate over a single backend network (Docker bridge for standa
 
 ---
 
-The stack ships with 35 Python-based extensions across all three of Open WebUI's extension types. They are auto-deployed on every startup, so a fresh deployment arrives fully equipped.
+The stack ships with 34 Python-based extensions across all three of Open WebUI's extension types. They are auto-deployed on every startup, so a fresh deployment arrives fully equipped.
 
 ### Filters
 
@@ -150,7 +151,6 @@ Ten function pipes operate at a higher level, replacing the standard response lo
 - **planner** decomposes complex requests into multi-step task plans before execution.
 - **multi_model_conversation_v2** runs parallel conversations across multiple models simultaneously, with full tool-calling support in each thread.
 - **research_pipe** orchestrates multi-source research, aggregating and synthesizing information from several search backends.
-- **veo3_pipe** routes to Google Gemini for video generation.
 - **flux_kontext_comfyui_pipe** drives [Flux](https://blackforestlabs.ai) Kontext image editing through ComfyUI.
 - **letta_agent** connects to [Letta](https://github.com/letta-ai/letta) autonomous agents with SSE streaming, bridging Open WebUI to long-running agentic workflows.
 - **perplexica_pipe** integrates with a local [Perplexica](https://github.com/ItzCrazyKns/Perplexica) instance for AI-powered search.
@@ -178,7 +178,7 @@ cd open-webui-ultimate-stack
 ./bootstrap.sh
 ```
 
-The bootstrap script handles the full setup lifecycle. It copies `env/*.env.example` files to their active counterparts, generates cryptographic secrets for `WEBUI_SECRET_KEY`, `SEARXNG_SECRET`, and `POSTGRES_PASSWORD`, then syncs the database password across all services that need it (Open WebUI, MCPO, PostgreSQL). It validates that admin credentials are configured, syncs them into the tools-init environment, and starts the stack with `docker compose up -d`.
+The bootstrap script handles the full setup lifecycle. It copies `env/*.env.example` files to their active counterparts, generates cryptographic secrets for `WEBUI_SECRET_KEY`, `SEARXNG_SECRET`, `JUPYTER_TOKEN`, and `POSTGRES_PASSWORD`, then syncs the database password across all services that need it (Open WebUI, MCPO, PostgreSQL). It validates that admin credentials are configured, syncs them into the tools-init environment, and starts the stack with `docker compose up -d`.
 
 The script is idempotent. Re-running it skips existing environment files and only regenerates secrets that are still set to their placeholder value (`change_me`). This makes it safe to run after pulling upstream updates without overwriting local configuration.
 
@@ -245,7 +245,7 @@ This upsert pattern means adding a new tool is as simple as dropping a `.py` fil
 
 ---
 
-What makes this stack "ultimate" is not any individual service. PostgreSQL with pgvector is a standard choice. SearXNG is well-known in the privacy community. Apache Tika has been parsing documents for over a decade. The value is in the composition: eight services configured to work together, with health checks, secret management, and automated tool deployment wiring them into a coherent platform.
+What makes this stack "ultimate" is not any individual service. PostgreSQL with pgvector is a standard choice. SearXNG is well-known in the privacy community. Apache Tika has been parsing documents for over a decade. The value is in the composition: nine services configured to work together, with health checks, secret management, and automated tool deployment wiring them into a coherent platform.
 
 The tool auto-deployment pattern is worth highlighting as a design principle. It separates tool authoring from deployment orchestration. A tool author writes a Python file with docstring metadata. The deployment pipeline reads that metadata, authenticates with the API, and pushes the tool. The two concerns never mix. This is the kind of operational detail that is easy to overlook, but it makes the difference between a stack you maintain and a stack that maintains itself.
 

@@ -212,6 +212,8 @@ A keepalive mechanism holds the IMMI session open for the duration of the HomeKi
 
 Blink cameras send sparse keyframes, so after any packet loss the Home app can stall until the next one arrives. For those cases the plugin has an opt-in `liveview-transcode` option that re-encodes the stream with libx264 and a keyframe every two seconds, at the resolution and bitrate HomeKit negotiated. XT and XT2 cameras stream RTSP instead of IMMI and are always re-encoded.
 
+Live view can carry one-way audio, transcoded to AAC-ELD for HomeKit on IMMI and RTSP cameras alike. It is off until `enable-audio` is set and Audio Streaming is on in the Blink app, and a camera without a microphone streams video only.
+
 A live view that drops is reconnected. When Blink refuses one, the log shows `LiveView refused by Blink:` with Blink's reason and the Home app shows the last thumbnail. The Mini Pan-Tilt 2K+ always gets `Mini is offline` (code 1929). A camera that Blink routes through its RMS relays shows snapshots in place of live view for the length of Blink's session.
 
 > [!WARNING]
@@ -398,8 +400,8 @@ The plugin exposes configuration through `config.schema.json`, which the Homebri
 | `name`                    | `SmartRent` | Platform name in Homebridge             |
 | `email`                   | required | SmartRent account email                    |
 | `password`                | required | SmartRent account password                 |
-| `tfaSecret`               | —        | TOTP seed for 2FA-enabled accounts         |
-| `unitName`                | —        | Unit disambiguator for multi-unit accounts |
+| `tfaSecret`               | none     | TOTP seed for 2FA-enabled accounts         |
+| `unitName`                | none     | Unit disambiguator for multi-unit accounts |
 | `enableLocks`             | `true`   | Include lock accessories                   |
 | `enableThermostats`       | `true`   | Include thermostat accessories             |
 | `enableLeakSensors`       | `true`   | Include leak sensor accessories            |
@@ -409,7 +411,7 @@ The plugin exposes configuration through `config.schema.json`, which the Homebri
 | `enableAutoLock`          | `false`  | Re-lock after configurable delay           |
 | `autoLockDelayInMinutes`  | `5`      | Auto-lock delay (1–1440 min)               |
 | `lowBatteryThreshold`     | `20`     | Low battery alert level (5–50%)            |
-| `excludeDevices`          | —        | Device IDs to omit from HomeKit            |
+| `excludeDevices`          | none     | Device IDs to omit from HomeKit            |
 | `temperatureUnit`         | `fahrenheit` | Thermostat display unit (`fahrenheit` or `celsius`) |
 | `verboseLogging`          | `false`  | Detailed WebSocket, API and device logging |
 
@@ -421,7 +423,7 @@ SmartRent represents the other end of the integration spectrum: a real-time push
 
 The two plugins operate against fundamentally different APIs: one push-based with a WebSocket and one polling-based via REST, one using TOTP 2FA and one using OAuth 2.0 with PKCE. Despite that, the structural patterns are largely the same.
 
-Both are TypeScript platform plugins organized into `src/accessories`, `src/devices`, and `src/lib` directories. The accessory layer speaks HAP; the devices layer speaks the third-party API; the lib layer provides utilities, API clients, and authentication. `config.schema.json` drives the Homebridge UI config form in both cases, with the same pattern of per-device-type enable/disable flags that let users narrow the accessory set to what they actually want in Apple Home. Both expose `StatusActive` on every accessory so that offline devices are visible as inactive rather than silently wrong. Both expose `verboseLogging` and `debug` config flags for troubleshooting without code changes.
+Both are TypeScript platform plugins organized into `src/accessories`, `src/devices`, and `src/lib` directories. The accessory layer speaks HAP; the devices layer speaks the third-party API; the lib layer provides utilities, API clients, and authentication. `config.schema.json` drives the Homebridge UI config form in both cases, with the same pattern of per-device-type enable/disable flags that let users narrow the accessory set to what they actually want in Apple Home. Both expose `StatusActive` on every accessory so that offline devices are visible as inactive rather than silently wrong. SmartRent exposes a `verboseLogging` flag and Blink a `logging` option (`quiet`, `verbose` or `debug`) for troubleshooting without code changes.
 
 The platform plugin pattern proved well-suited to both. Dynamic device discovery, clean startup and shutdown lifecycle, and the ability to deregister stale accessories are all first-class concerns in the platform plugin API, and both plugins rely on them.
 

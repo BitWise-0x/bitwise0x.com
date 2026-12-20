@@ -85,7 +85,7 @@ Videos are handled in the same way. Vaquero samples ten evenly spaced frames by 
   src="/static/images/blog/vaquero/scanning.webp"
   alt="A scan in progress"
   width={960}
-  height={938}
+  height={1050}
 />
 
 Both models run on the Neural Engine and the GPU through Core ML, and reading, decoding and recognition overlap. On an M1 Max a folder of 12-megapixel JPEGs goes by at about 40 photos a second. HEIC photos take a little longer to decode.
@@ -154,7 +154,7 @@ Trim checks one frame a second across the whole video, then six a second around 
   src="/static/images/blog/vaquero/first-launch.webp"
   alt="The face model downloading on first launch"
   width={960}
-  height={938}
+  height={1050}
 />
 
 The app is signed and notarized, so it opens like any other Mac app and checks for updates itself. Before installing an update, it confirms that the update carries Vaquero's own Developer ID signature and passes Gatekeeper. On first launch it downloads the unmodified `buffalo_l` model from Vaquero's own release on GitHub, with InsightFace's release as a fallback, verifies it against a pinned checksum and keeps it in Application Support. After that, the network is only used for update checks.

@@ -1,7 +1,7 @@
 ---
 title: "Vaquero: Find and Round up Photos\u00a0and\u00a0Videos by\u00a0Face"
 date: '2026-11-19'
-lastmod: '2026-12-19'
+lastmod: '2026-12-23'
 tags: ['ai', 'projects', 'machine-learning', 'computer-vision', 'python', 'macos', 'privacy']
 draft: false
 summary: 'Finding every photo of one person across years of backups usually means scrolling by hand or uploading the whole collection to a cloud service. Vaquero learns a face from a few photos, then finds every photo & video it appears in and organizes them your way. Runs entirely offline. No photo or face ever leaves your Mac.'
@@ -79,7 +79,7 @@ flowchart LR
 
 `} />
 
-Videos are handled in the same way. Vaquero samples ten evenly spaced frames by default, and a video takes the best score across them. Sampling more frames catches someone who only appears for a moment, although the scan takes longer.
+Videos are handled in the same way. Vaquero checks a frame every 30 seconds by default, and at least ten in a short video, and a video takes the best score across them. A shorter interval catches someone who only appears for a moment, although the scan takes longer.
 
 <ZoomableImage
   src="/static/images/blog/vaquero/scanning.webp"
@@ -141,7 +141,7 @@ Cancelling a run is also safe. Every file is written to disk and checked before 
 
 A video often holds the person for a minute out of an hour. With **Trim to the person** turned on under **Output**, **Round up** copies or moves the matches, then cuts each matched MOV, MP4 or M4V down to the stretches where the person is on screen, including the frames where they appear with others, one video after another. Each result is saved as a new video beside the placed one in the destination, and the placed video is left as it is.
 
-Trim checks one frame a second across the whole video, then six a second around each sighting, so each cut lands within a sixth of a second of where the person enters or leaves. Apple's own encoder writes the new video at its highest quality, in HEVC or H.264, with the original's audio, capture date, location and title. An 86-minute 1080p video takes about five minutes on an M1 Max, nearly all of it spent finding the person.
+Trim checks one frame a second across the whole video, then six a second around each sighting, then keeps half a second either side and joins scenes less than a second apart. Apple's own encoder writes the new video at its highest quality, in HEVC or H.264, with the original's audio, capture date, location and title. An 87-minute 1080p film with the person in about half of it takes about 15 minutes on an M1 Max.
 
 <ZoomableImage
   src="/static/images/blog/vaquero/trimming.webp"

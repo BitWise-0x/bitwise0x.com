@@ -141,7 +141,7 @@ Cancelling a run is also safe. Every file is written to disk and checked before 
 
 A video often holds the person for a minute out of an hour. With **Trim to the person** turned on under **Output**, **Round up** copies or moves the matches, then cuts each matched MOV, MP4 or M4V down to the stretches where the person is on screen, including the frames where they appear with others, one video after another. Each result is saved as a new video beside the placed one in the destination, and the placed video is left as it is.
 
-Trim checks one frame a second across the whole video, then six a second around each sighting, then keeps half a second either side and joins scenes less than a second apart. Apple's own encoder writes the new video at its highest quality, in HEVC or H.264, with the original's audio, capture date, location and title. An 87-minute 1080p film with the person in about half of it takes about 15 minutes on an M1 Max.
+Trim checks one frame a second across the whole video, then six a second where the person appears and leaves, then keeps half a second either side and joins scenes less than a second apart. Apple's own encoder writes the new video at its highest quality, in HEVC or H.264, with the original's audio, capture date, location and title. An 88-minute 720p film with the person in half of it takes about five and a half minutes on an M1 Max, and higher resolutions take longer.
 
 <ZoomableImage
   src="/static/images/blog/vaquero/trimming.webp"

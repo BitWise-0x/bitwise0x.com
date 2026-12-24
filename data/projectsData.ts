@@ -59,6 +59,14 @@ const projectsData: Project[] = [
     note: 'Voice sessions paused',
   },
   {
+    title: 'Daemon',
+    tagline: 'It lives on the edges of your screen. Talks, plays, has your back',
+    description: `A small robot with one eye, a beak and a short fuse. A desktop companion for macOS,
+    Windows, Linux, and Chromebook.`,
+    imgSrc: '/static/images/blog/daemon/landing.png',
+    href: 'https://daemon.bitwise0x.com/',
+  },
+  {
     title: 'Open WebUI Ultimate Stack',
     tagline: 'Production Open WebUI deployment stack',
     description: `A production deployment of Open WebUI for Docker Compose and Swarm. It bundles RAG,

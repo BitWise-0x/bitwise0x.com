@@ -70,8 +70,8 @@ const projectsData: Project[] = [
     title: 'Open WebUI Ultimate Stack',
     tagline: 'Production Open WebUI deployment stack',
     description: `A production deployment of Open WebUI for Docker Compose and Swarm. It bundles RAG,
-    private web search, OCR, local text-to-speech, and MCP tool servers, and installs a curated
-    library of tools, filters, and pipes on every deploy.`,
+    private web search, OCR, text-to-speech, and MCP tool servers, and installs a curated
+    library of tools, filters, and pipes automatically.`,
     imgSrc: '/static/images/blog/open-webui-ultimate-stack/hero.jpg',
     videoSrc: '/static/videos/projects/openwebui',
     href: 'https://github.com/BitWise-0x/open-webui-ultimate-stack',

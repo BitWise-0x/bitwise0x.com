@@ -1,7 +1,7 @@
 ---
 title: 'Bridging into Apple HomeKit with Homebridge Plugins'
 date: '2026-03-06'
-lastmod: '2026-12-19'
+lastmod: '2026-12-25'
 tags: ['homebridge', 'homekit', 'smartrent', 'blink', 'typescript', 'iot', 'smart-home', 'projects']
 draft: false
 summary: 'Two Homebridge plugins that bring SmartRent devices and Blink cameras into Apple Home, with Blink doorbell presses and motion arriving in a second or two over its push channel, and what each integration needed before HomeKit treated it like a native accessory.'
@@ -66,7 +66,7 @@ The platform plugin lifecycle is straightforward in concept: on startup, call th
   height={450}
 />
 
-Amazon Blink cameras are battery-powered, intermittently connected devices that communicate through a sync module, a small hub that bridges them to the Blink cloud. The API is REST-based and polling-driven; the only push channel belongs to Blink's own mobile app. Live streaming uses a proprietary IMMI protocol on most models, and RTSP on the XT and XT2. HomeKit's camera model is demanding: it expects SRTP video streams, snapshots on demand, and accurate motion events. Blink exposes none of this natively.
+Amazon Blink cameras are battery-powered, intermittently connected devices that communicate through a sync module, a small hub that bridges them to the Blink cloud. The API is REST-based and polling-driven; the only push channel belongs to Blink's own mobile app. Live streaming uses a proprietary IMMI protocol on most models, RTSP on the XT and XT2, and WebRTC on the Mini Pan-Tilt 2K+ and some XT and XT2 cameras. HomeKit's camera model is demanding: it expects SRTP video streams, snapshots on demand, and accurate motion events. Blink exposes none of this natively.
 
 Bridging all of it into HomeKit required integrating ffmpeg for live view transcoding, building a polling loop for motion detection that avoids hammering the API, and implementing a caching strategy for snapshots that keeps them available even when the live stream is not.
 
@@ -81,7 +81,7 @@ graph TB
         oauth["OAuth 2.0 + PKCE\nToken Store + Refresh"]
         poller["Status Poller\nmotion + camera state"]
         camutils["@homebridge/camera-utils\nHAP camera session mgmt"]
-        ffmpeg["ffmpeg\nIMMI → SRTP (H.264 copy)"]
+        ffmpeg["ffmpeg\nlive view → SRTP"]
         snap["Snapshot Cache\nrate-limited fetch + fallback"]
         push["Push Listener\nFCM web-push receiver"]
         pushauth["Push Session\nOAuth (Android client)"]
@@ -99,7 +99,7 @@ graph TB
 
     subgraph blink["Blink Cloud"]
         blinkrest["Blink REST API"]
-        immi["IMMI Stream\n(live view)"]
+        immi["IMMI / RTSP / WebRTC\n(live view)"]
         fcm["Firebase Cloud Messaging\n(Blink app project)"]
     end
 
@@ -157,7 +157,7 @@ The plugin recognizes Blink's current lineup, including the Outdoor 4, Outdoor 2
 
 ---
 
-The plugin polls the Blink API on a configurable interval (`camera-motion-polling-seconds`, default 15) and reads each camera's newest clip from Blink's v4 media list. With push notifications on, Blink's motion pushes arrive as motion starts, before the clip has uploaded, and the plugin checks the camera as soon as one lands.
+The plugin polls the Blink API on a configurable interval (`camera-motion-polling-seconds`, default 15) and reads each camera's newest motion clip from Blink's v4 media list, ignoring clips saved from a live view. With push notifications on, Blink's motion pushes arrive as motion starts, before the clip has uploaded, and the plugin checks the camera as soon as one lands.
 
 Accounts without a Blink subscription have an empty cloud clip list, so polling would never see motion. For them the plugin can read the Sync Module's local USB storage manifest instead (`local-storage-motion`, which engages automatically when the cloud list is empty or Blink refuses it).
 
@@ -186,7 +186,7 @@ Push notifications take polling out of the critical path. Since version 2.1, the
 
 ---
 
-This is the hardest part of any Homebridge camera plugin, and Blink makes it harder than most. HomeKit streams video using SRTP, a Real-time Transport Protocol variant with mandatory encryption. Blink cameras stream using IMMI, a proprietary Blink protocol. There is no direct bridge between the two.
+This is the hardest part of any Homebridge camera plugin, and Blink makes it harder than most. HomeKit streams video using SRTP, a Real-time Transport Protocol variant with mandatory encryption. Most Blink cameras stream using IMMI, a proprietary Blink protocol. There is no direct bridge between the two.
 
 The solution is [ffmpeg](https://ffmpeg.org). [`@homebridge/camera-utils`](https://github.com/homebridge/camera-utils) handles the HomeKit side of the camera session: HAP negotiation, SRTP key exchange, and session lifecycle. When HomeKit requests a live stream, `camera-utils` calls the plugin's `handleStreamRequest` implementation. The plugin opens the IMMI stream through a small local tunnel and pipes it into ffmpeg, which wraps the camera's H.264 as SRTP for the address and port HomeKit specified. The video is copied, not re-encoded, so a Raspberry Pi can carry it easily.
 
@@ -210,14 +210,16 @@ private buildFfmpegArgs(session: StreamingSession): string[] {
 
 A keepalive mechanism holds the IMMI session open for the duration of the HomeKit viewing session. Blink will terminate an idle IMMI session after a short timeout, so the plugin sends periodic keepalive signals while `camera-utils` reports the session as active.
 
-Blink cameras send sparse keyframes, so after any packet loss the Home app can stall until the next one arrives. For those cases the plugin has an opt-in `liveview-transcode` option that re-encodes the stream with libx264 and a keyframe every two seconds, at the resolution and bitrate HomeKit negotiated. XT and XT2 cameras stream RTSP instead of IMMI and are always re-encoded.
+Blink cameras send sparse keyframes, so after any packet loss the Home app can stall until the next one arrives. For those cases the plugin has an opt-in `liveview-transcode` option that re-encodes the stream with libx264 and a keyframe every two seconds, at the resolution and bitrate HomeKit negotiated. The option covers WebRTC streams as well. RTSP streams from XT and XT2 cameras are always re-encoded.
 
-Live view can carry one-way audio, transcoded to AAC-ELD for HomeKit on IMMI and RTSP cameras alike. It is off until `enable-audio` is set and Audio Streaming is on in the Blink app, and a camera without a microphone streams video only.
+Live view can carry one-way audio, transcoded to AAC-ELD for HomeKit on IMMI, RTSP and WebRTC cameras alike. It is off until `enable-audio` is set and Audio Streaming is on in the Blink app, and a camera without a microphone streams video only.
 
-A live view that drops is reconnected. When Blink refuses one, the log shows `LiveView refused by Blink:` with Blink's reason and the Home app shows the last thumbnail. The Mini Pan-Tilt 2K+ always gets `Mini is offline` (code 1929). A camera that Blink routes through its RMS relays shows snapshots in place of live view for the length of Blink's session.
+A live view that drops is reconnected. When Blink refuses one, the log shows `LiveView refused by Blink:` with Blink's reason and the Home app shows the last thumbnail.
+
+Since version 2.5, the plugin also streams over WebRTC. The Mini Pan-Tilt 2K+ uses it for live view, although support for that camera is experimental and Blink still refuses its new snapshots and motion settings. Some XT cameras need it too, because Blink sends them to a relay that closes the IMMI session. The first live view of such a camera shows a snapshot while the plugin switches it to WebRTC, and later ones stream.
 
 > [!WARNING]
-> ffmpeg must be available on the host system. The [`ffmpeg-for-homebridge`](https://github.com/homebridge/ffmpeg-for-homebridge) package provides a bundled binary that works across common architectures, but with `liveview-transcode` on, or for XT and XT2 cameras, the per-stream encoding load on Raspberry Pi hardware is non-trivial. If your host cannot sustain it, leave `liveview-transcode` off or set `enable-liveview` to `false` in the config; snapshots will still function.
+> ffmpeg must be available on the host system. The [`ffmpeg-for-homebridge`](https://github.com/homebridge/ffmpeg-for-homebridge) package provides a bundled binary that works across common architectures, but with `liveview-transcode` on, or for XT and XT2 cameras over RTSP, the per-stream encoding load on Raspberry Pi hardware is non-trivial. If your host cannot sustain it, leave `liveview-transcode` off or set `enable-liveview` to `false` in the config; snapshots will still function.
 
 ### OAuth 2.0 and 2FA
 

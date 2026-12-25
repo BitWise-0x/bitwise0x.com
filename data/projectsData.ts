@@ -14,6 +14,14 @@ interface Project {
 
 const projectsData: Project[] = [
   {
+    title: 'Daemon',
+    tagline: 'Talks, plays, has your back',
+    description: `It lives on the edges of your screen. A small robot with one eye, a beak and a short
+    fuse. Runs on macOS, Windows, Linux and Chromebook.`,
+    imgSrc: '/static/images/blog/daemon/landing.png',
+    href: 'https://daemon.bitwise0x.com/',
+  },
+  {
     title: 'Vaquero',
     tagline: 'Find and Round up Photos\u00a0and\u00a0Videos by\u00a0Face',
     description: `Vaquero learns a face from a few photos, then finds every photo & video it appears in
@@ -57,14 +65,6 @@ const projectsData: Project[] = [
     href: 'https://carljung.ai',
     learnMoreHref: '/blog/introducing-carljung-ai',
     note: 'Voice sessions paused',
-  },
-  {
-    title: 'Daemon',
-    tagline: 'Talks, plays, has your back',
-    description: `It lives on the edges of your screen. A small robot with one eye, a beak and a short
-    fuse. Runs on macOS, Windows, Linux and Chromebook.`,
-    imgSrc: '/static/images/blog/daemon/landing.png',
-    href: 'https://daemon.bitwise0x.com/',
   },
   {
     title: 'Open WebUI Ultimate Stack',

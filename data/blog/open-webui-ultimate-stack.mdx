@@ -1,7 +1,7 @@
 ---
 title: "Open WebUI Ultimate Stack: Fully customized frontend for the multi-LLM era"
 date: '2026-03-10'
-lastmod: '2026-12-19'
+lastmod: '2026-12-25'
 tags:
   [
     'ai',
@@ -31,7 +31,7 @@ The conversation around large language models has quietly shifted. The question 
 
 I spent months running Open WebUI in various configurations, progressively layering services around it as my needs grew: PostgreSQL for durability, then pgvector for proper RAG, then SearXNG for private search augmentation, then Tika for document parsing. Each addition required its own configuration, its own health checks, its own secrets. The tools I wanted to use had to be installed manually through the admin panel after every redeployment. It became clear that the real work was not in Open WebUI itself but in the operational scaffolding around it.
 
-[open-webui-ultimate-stack](https://github.com/BitWise-0x/open-webui-ultimate-stack) is the result of consolidating that scaffolding into a single, reproducible deployment. It is not a fork of Open WebUI but a composition: nine services wired together with health checks, secrets management, and automated tool deployment, designed to run Open WebUI the way it was meant to be run. The stack ships with 34 tools, filters, and function pipes that are automatically deployed on every startup, covering everything from academic research to image generation to multi-model orchestration.
+[open-webui-ultimate-stack](https://github.com/BitWise-0x/open-webui-ultimate-stack) is the result of consolidating that scaffolding into a single, reproducible deployment. It is not a fork of Open WebUI but a composition: nine services wired together with health checks, secrets management, and automated tool deployment, designed to run Open WebUI the way it was meant to be run. The stack ships with 34 tools, filters, and function pipes that are deployed automatically, covering everything from academic research to image generation to multi-model orchestration.
 
 ## What Open WebUI Brings to the Table
 
@@ -107,7 +107,7 @@ graph TB
 
 **[MCPO](https://github.com/open-webui/mcpo)** bridges the [Model Context Protocol](https://modelcontextprotocol.io) into Open WebUI by exposing MCP tool servers as OpenAPI-compatible REST endpoints. This is how external MCP servers (GitHub, filesystem, databases) become available to models running inside Open WebUI.
 
-**tools-init** is a one-shot Python container that runs on every deployment. It authenticates with Open WebUI's REST API and pushes all 34 tools, filters, and function pipes into the instance. More on this in the auto-deployment section below.
+**tools-init** is a one-shot Python container that runs on each standalone start, and on Swarm whenever the tools change. It authenticates with Open WebUI's REST API and pushes all 34 tools, filters, and function pipes into the instance. More on this in the auto-deployment section below.
 
 All services communicate over a single backend network (Docker bridge for standalone, encrypted overlay for Swarm). Health checks gate startup ordering, and the tools-init container waits for Open WebUI's database health endpoint before attempting any API calls.
 
@@ -122,13 +122,13 @@ All services communicate over a single backend network (Docker bridge for standa
 
 ---
 
-The stack ships with 34 Python-based extensions across all three of Open WebUI's extension types. They are auto-deployed on every startup, so a fresh deployment arrives fully equipped.
+The stack ships with 34 Python-based extensions across all three of Open WebUI's extension types. They are deployed automatically, so a fresh deployment arrives fully equipped.
 
 ### Filters
 
 Seven filters handle message pre- and post-processing across the pipeline:
 
-- **clean_thinking_tags_filter** strips `<think>` blocks from reasoning model outputs, which is essential when using models like DeepSeek R1 that expose their chain-of-thought tokens in the response stream.
+- **clean_thinking_tags_filter** repairs replies from reasoning models such as DeepSeek R1 that never close their thinking block, and turns the unfinished thought into the final message.
 - **prompt_enhancer_filter** rewrites user prompts before they reach the model, adding specificity and structure to vague queries.
 - **semantic_router_filter** classifies incoming queries and routes them to the most appropriate model, enabling automatic model selection based on content type.
 - **full_document_filter** injects full document context into prompts when documents are attached.
@@ -146,7 +146,7 @@ Eighteen native tools give models the ability to reach beyond the conversation:
 
 ### Function Pipes
 
-Ten function pipes operate at a higher level, replacing the standard response loop entirely:
+Nine function pipes operate at a higher level, replacing the standard response loop entirely:
 
 - **planner** decomposes complex requests into multi-step task plans before execution.
 - **multi_model_conversation_v2** runs parallel conversations across multiple models simultaneously, with full tool-calling support in each thread.
@@ -227,7 +227,7 @@ The stack includes a template configuration for connecting to GitHub via a perso
 
 ---
 
-The tools-init container is the mechanism that keeps the tool library in sync with the deployment. On every `docker compose up` or `docker stack deploy`, it runs a single script (`install-tools.sh`) that pushes all extensions into Open WebUI via its REST API.
+The tools-init container is the mechanism that keeps the tool library in sync with the deployment. On every `docker compose up`, and on a Swarm deploy that changes the tools or the service definition, it runs a single script (`install-tools.sh`) that pushes all extensions into Open WebUI via its REST API.
 
 The process follows four phases:
 

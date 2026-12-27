@@ -2,7 +2,7 @@ import 'css/tailwind.css'
 import 'pliny/search/algolia.css'
 import 'remark-github-blockquote-alert/alert.css'
 
-import { Space_Grotesk, IBM_Plex_Mono } from 'next/font/google'
+import localFont from 'next/font/local'
 import { Analytics, AnalyticsConfig } from 'pliny/analytics'
 import { SearchProvider, SearchConfig } from 'pliny/search'
 import Header from '@/components/Header'
@@ -17,16 +17,20 @@ const NO_ZOOM = `addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKe
 addEventListener("wheel", (e) => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, { passive: false });
 addEventListener("gesturestart", (e) => e.preventDefault());`
 
-const space_grotesk = Space_Grotesk({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+const space_grotesk = localFont({
+  src: '../assets/fonts/SpaceGrotesk-Variable.woff2',
+  weight: '400 700',
   display: 'swap',
   variable: '--font-space-grotesk',
 })
 
-const ibm_plex_mono = IBM_Plex_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+const ibm_plex_mono = localFont({
+  src: [
+    { path: '../assets/fonts/IBMPlexMono-Regular.woff2', weight: '400' },
+    { path: '../assets/fonts/IBMPlexMono-Medium.woff2', weight: '500' },
+    { path: '../assets/fonts/IBMPlexMono-SemiBold.woff2', weight: '600' },
+    { path: '../assets/fonts/IBMPlexMono-Bold.woff2', weight: '700' },
+  ],
   display: 'swap',
   variable: '--font-plex-mono',
 })

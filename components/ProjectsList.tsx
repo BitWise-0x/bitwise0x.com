@@ -38,7 +38,6 @@ export default function ProjectsList({ title = 'Projects' }: { title?: string })
             videoSrc,
             href,
             learnMoreHref,
-            comingSoon,
             note,
           } = project
 
@@ -77,7 +76,6 @@ export default function ProjectsList({ title = 'Projects' }: { title?: string })
                         Read
                       </Link>
                     )}
-                    {comingSoon && <span className="meta">Article coming soon</span>}
                     {note && <span className="meta">{note}</span>}
                     {href && (
                       <Link

@@ -7,7 +7,6 @@ interface Project {
   // basename of <name>.av1.mp4, <name>.h264.mp4 and the poster <name>.jpg (the loop's first frame)
   videoSrc?: string
   learnMoreHref?: string
-  comingSoon?: boolean
   // short status shown in the card's link row
   note?: string
 }
@@ -41,7 +40,6 @@ const projectsData: Project[] = [
     imgSrc: '/static/images/blog/fleetbit/landing.jpg',
     videoSrc: '/static/videos/projects/fleetbit-c3f2b00f',
     href: 'https://fleetbit.co',
-    comingSoon: true,
   },
   {
     title: 'EchoSonic',

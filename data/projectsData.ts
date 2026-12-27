@@ -18,6 +18,7 @@ const projectsData: Project[] = [
     description: `It lives on the edges of your screen. A small robot with one eye, a beak and a short
     fuse. Runs on macOS, Windows, Linux and Chromebook.`,
     imgSrc: '/static/images/blog/daemon/landing.png',
+    videoSrc: '/static/videos/projects/daemon',
     href: 'https://daemon.bitwise0x.com/',
   },
   {

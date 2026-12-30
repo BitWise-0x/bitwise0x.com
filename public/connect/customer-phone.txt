@@ -1,6 +1,6 @@
 To view a BitWise desktop from your phone:
 
-1. Install "RustDesk Remote Desktop" (App Store or Google Play).
+1. Install RustDesk ("RustDesk Remote Desktop" in the App Store, or RustDesk from f-droid.org on Android).
 2. Copy this whole line:
    0nI9s2dyV3Q3kld0hzQTp0VvNFSLR0K4lVOrYVWrsya2klMtB3S1MlWORjNVRkI6ISeltmIsISbvNmL4BTZzl2d0lmYus2clRGdzVncv8iOzBHd0hmI6ISawFmIsISbvNmL4BTZzl2d0lmYus2clRGdzVnciojI0N3boJye
 3. In RustDesk open the Settings tab, tap "ID/Relay Server", then "Import Server Config". It fills itself from what you copied. Tap OK.

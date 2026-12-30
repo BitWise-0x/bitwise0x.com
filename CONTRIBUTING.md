@@ -25,6 +25,8 @@ This project uses prefixed commit messages:
 - `fix:` Bug fixes
 - `feat:` New features
 - `chore:` Maintenance and housekeeping
+- `docs:` Documentation changes
+- `deploy:` Builds and publishes the site
 
 ## Development
 

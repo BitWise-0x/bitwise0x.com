@@ -67,3 +67,5 @@ tsconfig.tsbuildinfo
 public/static/images/_hero-clipart/
 CLAUDE.md
 .playwright-mcp/
+.mcp/
+.mcp.json

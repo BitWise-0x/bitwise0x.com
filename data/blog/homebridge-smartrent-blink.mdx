@@ -425,7 +425,7 @@ SmartRent represents the other end of the integration spectrum: a real-time push
 
 The two plugins operate against fundamentally different APIs: one push-based with a WebSocket and one polling-based via REST, one using TOTP 2FA and one using OAuth 2.0 with PKCE. Despite that, the structural patterns are largely the same.
 
-Both are TypeScript platform plugins organized into `src/accessories`, `src/devices`, and `src/lib` directories. The accessory layer speaks HAP; the devices layer speaks the third-party API; the lib layer provides utilities, API clients, and authentication. `config.schema.json` drives the Homebridge UI config form in both cases, with the same pattern of per-device-type enable/disable flags that let users narrow the accessory set to what they actually want in Apple Home. Both expose `StatusActive` on every accessory so that offline devices are visible as inactive rather than silently wrong. SmartRent exposes a `verboseLogging` flag and Blink a `logging` option (`quiet`, `verbose` or `debug`) for troubleshooting without code changes.
+Both are TypeScript platform plugins organized into `src/accessories`, `src/devices`, and `src/lib` directories. The accessory layer speaks HAP; the devices layer speaks the third-party API; the lib layer provides utilities, API clients, and authentication. `config.schema.json` drives the Homebridge UI config form in both cases, with the same pattern of per-device-type enable/disable flags that let users narrow the accessory set to what they actually want in Apple Home. SmartRent exposes `StatusActive` on every accessory so that offline devices are visible as inactive rather than silently wrong. It also has a `verboseLogging` flag and Blink a `logging` option (`quiet`, `verbose` or `debug`) for troubleshooting without code changes.
 
 The platform plugin pattern proved well-suited to both. Dynamic device discovery, clean startup and shutdown lifecycle, and the ability to deregister stale accessories are all first-class concerns in the platform plugin API, and both plugins rely on them.
 
@@ -449,7 +449,7 @@ Homebridge on a Raspberry Pi restarts more often than you might expect, whether 
 
 ### 4. ffmpeg on Embedded Hardware Is a Real Constraint
 
-Live view transcoding is expensive. On a modern x86 machine, an ffmpeg process handling a single Blink camera IMMI stream is barely measurable. On a Raspberry Pi 4, three concurrent live view sessions will saturate a core. The `enable-liveview` config flag exists precisely because this hardware reality varies. Snapshots are comparatively cheap and continue to function regardless, so users on constrained hardware get a usable experience even without live view.
+Live view transcoding is expensive. By default the plugin copies the video, which costs little even on a Raspberry Pi. With `liveview-transcode` on, or with XT and XT2 cameras over RTSP, every session re-encodes, and on a Raspberry Pi 4 three concurrent sessions will saturate a core. The `enable-liveview` config flag exists precisely because this hardware reality varies. Snapshots are comparatively cheap and continue to function regardless, so users on constrained hardware get a usable experience even without live view.
 
 ## Conclusion
 

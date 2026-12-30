@@ -105,11 +105,11 @@ graph TB
 
 **[Edge TTS](https://github.com/travisvn/openai-edge-tts)** provides text-to-speech with Microsoft Edge voices, exposed through an OpenAI-compatible API.
 
-**[MCPO](https://github.com/open-webui/mcpo)** bridges the [Model Context Protocol](https://modelcontextprotocol.io) into Open WebUI by exposing MCP tool servers as OpenAPI-compatible REST endpoints. This is how external MCP servers (GitHub, filesystem, databases) become available to models running inside Open WebUI.
+**[MCPO](https://github.com/open-webui/mcpo)** bridges the [Model Context Protocol](https://modelcontextprotocol.io) into Open WebUI by exposing MCP tool servers as OpenAPI-compatible REST endpoints. This is how stdio MCP servers (filesystem, databases) become available to models running inside Open WebUI.
 
 **tools-init** is a one-shot Python container that runs on each standalone start, and on Swarm whenever the tools change. It authenticates with Open WebUI's REST API and pushes all 34 tools, filters, and function pipes into the instance. More on this in the auto-deployment section below.
 
-All services communicate over a single backend network (Docker bridge for standalone, encrypted overlay for Swarm). Health checks gate startup ordering, and the tools-init container waits for Open WebUI's database health endpoint before attempting any API calls.
+The services communicate over a backend network (Docker bridge for standalone, encrypted overlay for Swarm). Jupyter is the exception: it sits on its own network, shared only with Open WebUI. Health checks gate startup ordering, and the tools-init container waits for Open WebUI's database health endpoint before attempting any API calls.
 
 <Image
   src="/static/images/blog/open-webui-ultimate-stack/tools.jpg"
@@ -150,10 +150,10 @@ Nine function pipes operate at a higher level, replacing the standard response l
 
 - **planner** decomposes complex requests into multi-step task plans before execution.
 - **multi_model_conversation_v2** runs parallel conversations across multiple models simultaneously, with full tool-calling support in each thread.
-- **research_pipe** orchestrates multi-source research, aggregating and synthesizing information from several search backends.
+- **research_pipe** runs a tree search over arXiv papers and web results, then synthesizes what it finds into a report.
 - **flux_kontext_comfyui_pipe** drives [Flux](https://blackforestlabs.ai) Kontext image editing through ComfyUI.
 - **letta_agent** connects to [Letta](https://github.com/letta-ai/letta) autonomous agents with SSE streaming, bridging Open WebUI to long-running agentic workflows.
-- **perplexica_pipe** integrates with a local [Perplexica](https://github.com/ItzCrazyKns/Perplexica) instance for AI-powered search.
+- **perplexica_pipe** integrates with a local [Vane](https://github.com/ItzCrazyKns/Vane) (formerly Perplexica) instance for AI-powered search.
 
 ### Attribution
 
@@ -221,7 +221,7 @@ This is particularly valuable for organizations with large document archives. Sc
 
 The [Model Context Protocol](https://modelcontextprotocol.io) is an emerging standard for connecting LLMs to external tools and data sources. [MCPO](https://github.com/open-webui/mcpo) bridges MCP tool servers into Open WebUI by translating MCP's streaming protocol into OpenAPI-compatible REST endpoints.
 
-The stack includes a template configuration for connecting to GitHub via a personal access token and to [gitmcp.io](https://gitmcp.io) for repository-aware context. Adding new MCP servers is a matter of editing the MCPO config file and redeploying. The bridge pattern means Open WebUI does not need native MCP support; it simply sees MCPO as another tool endpoint.
+The stack includes a template configuration for a read-only PostgreSQL MCP server. Adding more stdio servers is a matter of editing the MCPO config file and redeploying, and Open WebUI simply sees MCPO as another tool endpoint. Open WebUI also speaks MCP over Streamable HTTP natively, so GitHub (with a personal access token) and [gitmcp.io](https://gitmcp.io) are added directly in the admin settings under Integrations.
 
 ## Auto-Deployment: How tools-init Works
 
@@ -234,7 +234,7 @@ The process follows four phases:
 1. **Wait** for Open WebUI's `/health/db` endpoint to respond, polling every five seconds with a configurable timeout.
 2. **Authenticate** via `POST /api/v1/auths/signin` using the admin credentials from the environment.
 3. **Iterate** over all `.py` files in the three extension directories (filters, tools, functions), extracting the title and description from each file's Python docstring frontmatter.
-4. **Push** each extension via `POST /api/v1/{tools,functions}/create`. If the extension already exists, the script detects the conflict and updates it via the corresponding update endpoint.
+4. **Push** each extension. The script looks it up by ID first, creates it via `POST /api/v1/{tools,functions}/create` if it is missing, updates it via the corresponding update endpoint if the content differs, and skips it if nothing changed.
 
 This upsert pattern means adding a new tool is as simple as dropping a `.py` file into the appropriate `conf/tools/` subdirectory and redeploying. No manual API interaction, no admin panel navigation, no import/export workflows. The deployment pipeline handles it.
 

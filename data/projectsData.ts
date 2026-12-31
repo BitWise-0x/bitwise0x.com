@@ -37,7 +37,7 @@ const projectsData: Project[] = [
     tagline: 'Real-time fleet orchestration',
     description: `A hosted platform for any delivery operation. Dispatch orders, follow drivers and
     vehicles on a live map, plan routes, and run the back office and storefront integrations from
-    the same console.`,
+    the same console. Drivers work from an iPhone app.`,
     imgSrc: '/static/images/blog/fleetbit/landing.jpg',
     videoSrc: '/static/videos/projects/fleetbit-c3f2b00f',
     href: 'https://fleetbit.co',

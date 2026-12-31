@@ -11,7 +11,6 @@ const siteMetadata = {
   siteRepo: 'https://github.com/BitWise-0x/bitwise0x.com',
   siteLogo: `${process.env.BASE_PATH || ''}/static/images/logo.svg`,
   socialBanner: `${process.env.BASE_PATH || ''}/static/images/social-banner.png`,
-  email: 'rob@bitwise0x.com',
   github: 'https://github.com/BitWise-0x',
   x: 'https://x.com/BitWise_0x',
   locale: 'en-US',

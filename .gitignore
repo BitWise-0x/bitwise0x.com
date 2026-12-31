@@ -61,6 +61,8 @@ tsconfig.tsbuildinfo
 
 # Cloudflare Worker (deployed separately via wrangler)
 /cloudflare-worker
+.wrangler/
+.dev.vars
 
 # Claude
 .claude

@@ -1,0 +1,28 @@
+name = "bitwise0x-contact"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# TURNSTILE_SECRET and TO_ADDRESS are Worker secrets, set with `wrangler secret put`.
+routes = [
+  { pattern = "bitwise0x.com/api/contact", zone_name = "bitwise0x.com" }
+]
+
+[vars]
+FROM_ADDRESS = "contact@bitwise0x.com"
+TURNSTILE_HOSTNAMES = "bitwise0x.com"
+
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["contact@bitwise0x.com"]
+
+# per visitor IP, counted separately in each Cloudflare location
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "2001"
+
+  [ratelimits.simple]
+  limit = 5
+  period = 60
+
+[observability]
+enabled = true

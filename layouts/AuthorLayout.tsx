@@ -3,6 +3,7 @@ import type { Authors } from 'contentlayer/generated'
 import Image from '@/components/Image'
 import Link from '@/components/Link'
 import LedgerLead from '@/components/LedgerLead'
+import ContactButton from '@/components/ContactButton'
 import { Mail, Github, X } from '@/components/social-icons/icons'
 
 interface Props {
@@ -11,12 +12,11 @@ interface Props {
 }
 
 export default function AuthorLayout({ children, content }: Props) {
-  const { name, headline, avatar, occupation, company, email, twitter, github } = content
+  const { name, headline, avatar, occupation, company, twitter, github } = content
 
   const handle = (url?: string) => (url ? url.replace(/\/+$/, '').split('/').pop() : undefined)
 
   const links: { label: string; href?: string; Icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
-    { label: 'Mail', href: email ? `mailto:${email}` : undefined, Icon: Mail },
     { label: handle(github) ?? 'GitHub', href: github, Icon: Github },
     { label: handle(twitter) ? `@${handle(twitter)}` : 'X', href: twitter, Icon: X },
   ]
@@ -34,6 +34,12 @@ export default function AuthorLayout({ children, content }: Props) {
           <h3>{headline ?? name}</h3>
           {company && <p className="tag">{company}</p>}
           <ul className="author-links">
+            <li>
+              <ContactButton>
+                <Mail className="icon" />
+                Contact
+              </ContactButton>
+            </li>
             {links
               .filter((l) => l.href)
               .map(({ label, href, Icon }) => (

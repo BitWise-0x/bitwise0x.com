@@ -1,0 +1,4 @@
+# Cloudflare's always-pass Turnstile test secret; it reports the hostname example.com
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+TURNSTILE_HOSTNAMES=example.com
+TO_ADDRESS=owner@example.com

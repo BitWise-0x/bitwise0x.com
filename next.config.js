@@ -7,13 +7,13 @@ const withBundleAnalyzer = require('@next/bundle-analyzer')({
 // You might need to insert additional domains in script-src if you are using external services
 const ContentSecurityPolicy = `
   default-src 'self';
-  script-src 'self' 'unsafe-inline' 'unsafe-eval' giscus.app cloud.umami.is static.cloudflareinsights.com;
+  script-src 'self' 'unsafe-inline' 'unsafe-eval' giscus.app cloud.umami.is static.cloudflareinsights.com challenges.cloudflare.com;
   style-src 'self' 'unsafe-inline';
   img-src 'self' avatars.githubusercontent.com blob: data:;
   media-src *.s3.amazonaws.com;
   connect-src 'self' cloud.umami.is *.umami.dev giscus.app cloudflareinsights.com;
   font-src 'self';
-  frame-src giscus.app
+  frame-src giscus.app challenges.cloudflare.com
 `
 
 const securityHeaders = [
@@ -58,6 +58,10 @@ const output = process.env.EXPORT ? 'export' : undefined
 const basePath = process.env.BASE_PATH || undefined
 const unoptimized = process.env.UNOPTIMIZED ? true : undefined
 
+if (output === 'export' && !process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) {
+  throw new Error('NEXT_PUBLIC_TURNSTILE_SITE_KEY is required for the exported site')
+}
+
 /**
  * @type {import('next/dist/next-server/server/config').NextConfig}
  **/
@@ -87,6 +91,12 @@ module.exports = () => {
           headers: securityHeaders,
         },
       ]
+    },
+    // the contact Worker owns this path on the live site; `wrangler dev` serves it locally
+    async rewrites() {
+      return output
+        ? []
+        : [{ source: '/api/contact', destination: 'http://localhost:8787/api/contact' }]
     },
     webpack: (config, options) => {
       config.module.rules.push({

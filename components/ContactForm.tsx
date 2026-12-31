@@ -8,6 +8,7 @@ const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000
 const UNAVAILABLE = 'Verification is unavailable. Close this form and open it again.'
 const UNSUPPORTED = 'Verification does not support this browser. Use another one.'
 const LOAD_TIMEOUT_MS = 15_000
+const VERIFY_TIMEOUT_MS = 20_000
 const SEND_TIMEOUT_MS = 30_000
 const FAILED = 'Message could not be sent. Try again.'
 
@@ -60,10 +61,23 @@ interface Props {
 
 export default function ContactForm({ draft, sending, setSending }: Props) {
   const [verified, setVerified] = useState(false)
+  const [interactive, setInteractive] = useState(false)
   const [sent, setSent] = useState(false)
   const [error, setError] = useState('')
   const widgetRef = useRef<HTMLDivElement>(null)
   const widgetId = useRef<string | undefined>(undefined)
+
+  const removeWidget = () => {
+    if (widgetId.current) window.turnstile?.remove(widgetId.current)
+    widgetId.current = undefined
+  }
+
+  // Turnstile can stall without calling back; a check waiting on the visitor is not a stall
+  useEffect(() => {
+    if (verified || interactive || sending || sent) return
+    const timer = setTimeout(() => setError(UNAVAILABLE), VERIFY_TIMEOUT_MS)
+    return () => clearTimeout(timer)
+  }, [verified, interactive, sending, sent])
 
   useEffect(() => {
     let cancelled = false
@@ -71,6 +85,7 @@ export default function ContactForm({ draft, sending, setSending }: Props) {
       setVerified(false)
       setError(reason)
     }
+    const clearUnavailable = () => setError((current) => (current === UNAVAILABLE ? '' : current))
 
     loadTurnstile()
       .then((turnstile) => {
@@ -83,8 +98,13 @@ export default function ContactForm({ draft, sending, setSending }: Props) {
           appearance: 'interaction-only',
           callback: () => {
             setVerified(true)
-            setError((current) => (current === UNAVAILABLE ? '' : current))
+            clearUnavailable()
           },
+          'before-interactive-callback': () => {
+            setInteractive(true)
+            clearUnavailable()
+          },
+          'after-interactive-callback': () => setInteractive(false),
           'expired-callback': () => setVerified(false),
           'error-callback': () => block(UNAVAILABLE),
           'unsupported-callback': () => block(UNSUPPORTED),
@@ -96,8 +116,7 @@ export default function ContactForm({ draft, sending, setSending }: Props) {
 
     return () => {
       cancelled = true
-      if (widgetId.current) window.turnstile?.remove(widgetId.current)
-      widgetId.current = undefined
+      removeWidget()
     }
   }, [])
 
@@ -125,6 +144,7 @@ export default function ContactForm({ draft, sending, setSending }: Props) {
     setSending(false)
     if (!failure) {
       draft.current = emptyDraft()
+      removeWidget()
       setSent(true)
       return
     }
@@ -137,13 +157,14 @@ export default function ContactForm({ draft, sending, setSending }: Props) {
 
   if (sent) return <p role="status">Message sent.</p>
 
-  const saveDraft = (event: FormEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = event.currentTarget
-    draft.current = { ...draft.current, [name]: value }
+  // input rather than change: React skips change when a form filler sets the value itself
+  const saveDraft = (event: FormEvent<HTMLFormElement>) => {
+    const { name, value } = event.target as HTMLInputElement
+    if (name in draft.current) draft.current = { ...draft.current, [name]: value }
   }
 
   return (
-    <form className="contact-form" onSubmit={submit}>
+    <form className="contact-form" onSubmit={submit} onInput={saveDraft}>
       <label>
         Name
         <input
@@ -153,7 +174,6 @@ export default function ContactForm({ draft, sending, setSending }: Props) {
           maxLength={100}
           required
           defaultValue={draft.current.name}
-          onChange={saveDraft}
         />
       </label>
       <label>
@@ -165,18 +185,11 @@ export default function ContactForm({ draft, sending, setSending }: Props) {
           maxLength={254}
           required
           defaultValue={draft.current.email}
-          onChange={saveDraft}
         />
       </label>
       <label>
         Message
-        <textarea
-          name="message"
-          maxLength={5000}
-          required
-          defaultValue={draft.current.message}
-          onChange={saveDraft}
-        />
+        <textarea name="message" maxLength={5000} required defaultValue={draft.current.message} />
       </label>
       {/* trap for bots: the Worker drops any message that fills it in */}
       <div className="contact-trap" aria-hidden="true">

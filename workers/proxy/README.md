@@ -43,8 +43,9 @@ curl -si -X POST https://bitwise0x.com/i/api/send \
   -d '{"type":"event","payload":{"website":"23e367e0-635e-4f0e-a5ab-4b2b41c8acc0","url":"/"}}'
 ```
 
-Then set the site env vars and ship a `deploy:` commit (only commits whose
-message contains `deploy:` rebuild the site):
+Then set the site env vars and ship a `deploy:` commit (a push
+rebuilds the site only when its message contains `deploy:`; a manual run of
+`pages.yml` also does):
 
 ```sh
 gh variable set NEXT_UMAMI_SRC --body 'https://bitwise0x.com/i/e.js'

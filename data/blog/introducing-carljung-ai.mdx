@@ -1,0 +1,112 @@
+---
+title: "CarlJung.ai: Voice Reflection with a Jungian Persona"
+date: '2026-08-15'
+lastmod: '2027-01-02'
+tags: ['ai', 'projects', 'generative-ai', 'voice-ai', 'emotion-detection', 'psychology', 'jungian']
+draft: false
+summary: 'A text transcript loses most of what a conversation reveals. CarlJung.ai is a voice reflection service that listens to how you speak as well as what you say, and uses Jung''s path of individuation to give each session a direction.'
+description: 'A voice reflection service with a Carl Jung persona that listens to how you speak as well as what you say.'
+images: ['/static/images/blog/carljung/landing-821cd48b.jpg']
+video: '/static/videos/projects/carljung-42fac55b'
+authors: ['default']
+canonicalUrl: 'https://bitwise0x.com/blog/introducing-carljung-ai'
+---
+
+<LoopVideo src="/static/videos/projects/carljung-hd" />
+
+Most AI reflection and journaling tools are text conversations. You type, the model replies, and what remains is a transcript. What I found missing is everything a transcript discards. Jung argued that the psyche reveals itself less in what we declare than in what escapes around it, for example the pause before an answer or the joke that deflects a question a little too well. None of that survives in text.
+
+I built [CarlJung.ai](https://carljung.ai) to explore whether voice could do better. It is a self-reflection service in which you speak with a Carl Jung persona. It listens to how you say things as well as what you say, and it uses Jung's own framework of individuation to give the sessions a direction.
+
+The service consists of four parts:
+
+1. An archetype test
+2. Voice sessions with a persona that knows your result
+3. Written notes after each session
+4. Progression through the four stages of individuation
+
+> [!IMPORTANT]
+> [CarlJung.ai](https://carljung.ai) is a voice journaling tool for adults. It is not a substitute for licensed mental-health care, therapy, or medical advice.
+
+## Why Jung
+
+---
+
+Most AI companions amount to a system prompt and an endless supply of warmth. They agree with whatever you bring them, which is pleasant but does not lead anywhere. I wanted something with structure, and Jung's psychology provides one. Individuation is his term for the lifelong work of integrating the parts of yourself that you have split off, and it can be described in four stages:
+
+- **Persona** - recognizing the social mask you assemble for other people
+- **Shadow** - naming the qualities you have disowned
+- **Anima / Animus** - the inner figure that shapes how you relate to others
+- **Self** - the direction the other three point toward
+
+A staged model lends itself to a service, because it has a starting point and a way to tell whether a person is progressing or returning to the same ground. Jung did not publish these as a numbered ladder, so they are better treated as a map than as a curriculum.
+
+<Mermaid chart={`
+flowchart TD
+    TEST["Archetype test"] --> SESSION["Voice session"]
+    SESSION --> NOTES["Written notes"]
+    NOTES --> STAGE["Next stage\nwhen you choose"]
+    STAGE -.-> SESSION
+    class NOTES quiet
+`} />
+
+## The Archetype Test
+
+---
+
+The starting point is a short test based on Carol Pearson's twelve archetypes. It looks at what you turn away from as well as what you recognize in yourself.
+
+<ZoomableImage
+  src="/static/images/blog/carljung/assessment.png"
+  alt="CarlJung.ai archetype assessment"
+  width={800}
+  height={450}
+/>
+
+The result is a blend rather than a label. It consists of a dominant archetype, a secondary and a tertiary one beneath it, and a shadow, the archetype you keep at a distance. For example, a profile might come back as mostly Sage with Explorer and Creator behind it, and Ruler as the shadow.
+
+The test is free, and you see your dominant and shadow archetypes right away. A free account saves the full blend; sign-ups are closed while voice sessions are paused.
+
+## The Voice Sessions
+
+---
+
+> [!NOTE]
+> Voice sessions are paused for now. Existing accounts still sign in and keep their dashboard, export and deletion.
+
+The sessions themselves are spoken. Each one is a live voice conversation with the Jung persona, which already knows your archetype blend, your current stage, and what emerged in the previous session.
+
+While you speak, Carl pays attention to how you sound as well as to what you say, so a hesitation or a change in tone becomes part of the conversation.
+
+## The Session Notes
+
+---
+
+Sessions produce written notes. They cover the themes that emerged, your level of engagement and a suggested focus for next time, and on the top plan they extend to resistance and where your shadow appeared.
+
+The notes can also catch what words leave out. Imagine saying "I don't feel anything about that" while your voice suggests otherwise. A transcript would record that nothing was felt, whereas on the top plan the notes name the resistance.
+
+As your sessions build, you are offered the next stage, and you decide when to take it.
+
+## A Persona, Not Jung
+
+---
+
+Persona is Jung's own word. He took it from the Latin for an actor's mask and used it for the face a person builds to meet the world. What speaks in these sessions is a persona in exactly that sense. It is a constructed voice that knows his framework, with none of the man behind it, and I do not wish to suggest otherwise.
+
+<Image
+  src="/static/images/blog/carljung/jung-portrait.jpg"
+  alt="Carl Gustav Jung, portrait photograph, ETH-Bibliothek Zurich"
+  width={624}
+  height={770}
+/>
+
+Nevertheless, Jung would probably have recognized the practice. He spent years in deliberate dialogue with inner figures, a method he called active imagination, and he treated what they said as information. A session here is a similar exercise. The difference is where the figure comes from. His arose from his own unconscious, whereas this one is built around his ideas. In my view that makes it a mirror with a method rather than an analyst. The only unconscious in the conversation is yours.
+
+## Conclusion
+
+---
+
+Jung wrote that the meeting of two personalities is like the contact of two chemical substances, and that if there is any reaction, both are transformed. A voice persona does not reproduce that, and I do not claim that it does. What I am testing is narrower. Does a structured framework, carried by a voice that can hear what lies beneath the words, give self-reflection more traction than a blank page or an open-ended chat? I suspect it does, but that will be answered over real sessions rather than by the design.
+
+Try the archetype test at [carljung.ai](https://carljung.ai).

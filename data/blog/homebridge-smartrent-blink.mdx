@@ -1,7 +1,7 @@
 ---
 title: 'Bridging into Apple HomeKit with Homebridge Plugins'
 date: '2026-03-06'
-lastmod: '2026-12-25'
+lastmod: '2027-01-02'
 tags: ['homebridge', 'homekit', 'smartrent', 'blink', 'typescript', 'iot', 'smart-home', 'projects']
 draft: false
 summary: 'Two Homebridge plugins that bring SmartRent devices and Blink cameras into Apple Home, with Blink doorbell presses and motion arriving in a second or two over its push channel, and what each integration needed before HomeKit treated it like a native accessory.'
@@ -216,7 +216,7 @@ Live view can carry one-way audio, transcoded to AAC-ELD for HomeKit on IMMI, RT
 
 A live view that drops is reconnected. When Blink refuses one, the log shows `LiveView refused by Blink:` with Blink's reason and the Home app shows the last thumbnail.
 
-Since version 2.5, the plugin also streams over WebRTC. The Mini Pan-Tilt 2K+ uses it for live view, although support for that camera is experimental and Blink still refuses its new snapshots and motion settings. Some XT cameras need it too, because Blink sends them to a relay that closes the IMMI session. The first live view of such a camera shows a snapshot while the plugin switches it to WebRTC, and later ones stream.
+Since version 2.5, the plugin also streams over WebRTC. The Mini Pan-Tilt 2K+ uses it for live view, although support for that camera is experimental and Blink still refuses its new snapshots and motion settings. Some XT cameras need it too, because Blink sends them to a relay that closes the IMMI session. Live views of such a camera show a snapshot until the relay session ends, usually after five minutes, and then stream over WebRTC.
 
 > [!WARNING]
 > ffmpeg must be available on the host system. The [`ffmpeg-for-homebridge`](https://github.com/homebridge/ffmpeg-for-homebridge) package provides a bundled binary that works across common architectures, but with `liveview-transcode` on, or for XT and XT2 cameras over RTSP, the per-stream encoding load on Raspberry Pi hardware is non-trivial. If your host cannot sustain it, leave `liveview-transcode` off or set `enable-liveview` to `false` in the config; snapshots will still function.
@@ -245,7 +245,7 @@ The solution is a cached thumbnail with a rate limit: while the Home app is requ
 
 Blink accounts change over time as cameras get sold, sync modules get removed, and networks get reorganized. Homebridge caches accessory registrations across restarts, which means a camera removed from the Blink account can persist as a ghost accessory in Apple Home indefinitely.
 
-The plugin rediscovers devices while it runs, not only at startup, and removes a cached accessory only when Blink confirms the device is gone, because removing it also discards its room, name, scenes and automations in HomeKit. A camera deleted in the Blink app leaves Apple Home about five minutes later. If the last camera or doorbell on the account is removed, Blink's empty list looks the same as a failed response, so the accessory is kept and the log names it.
+The plugin rediscovers devices while it runs, not only at startup, and removes a cached accessory only when Blink confirms the device is gone, because removing it also discards its room, name, scenes and automations in HomeKit. A camera deleted in the Blink app leaves Apple Home about five minutes later, as long as Blink still lists other devices of the same kind. If the last camera, doorbell or siren on the account is removed, Blink's empty list looks the same as a failed response, so the accessory is kept and the log names it.
 
 Blink represents one end of the integration spectrum: a polling-based REST API with only an unofficial push channel for doorbell presses and motion, proprietary streaming, and demanding HomeKit camera requirements. SmartRent represents the other end entirely.
 
@@ -301,7 +301,7 @@ graph TB
     class smartrent group
 `} />
 
-On initialization, the platform authenticates against the SmartRent REST API, fetches the full device list for the configured unit, and creates a `PlatformAccessory` for each device. It then opens a persistent WebSocket connection using the Phoenix protocol, subscribes to the device state channels, and routes incoming events to the appropriate accessory instances. REST is used for initial state hydration and for issuing commands; the WebSocket carries all state changes back. Devices are rediscovered every 15 minutes, so ones added to or removed from the unit appear in or leave Apple Home without a restart.
+On initialization, the platform authenticates against the SmartRent REST API, fetches the full device list for the configured unit, and creates a `PlatformAccessory` for each device. It then opens a persistent WebSocket connection using the Phoenix protocol, subscribes to the device state channels, and routes incoming events to the appropriate accessory instances. REST is used for initial state hydration and for issuing commands, and the WebSocket carries state changes back. After a reconnect, the plugin reads device state again over REST. Devices are rediscovered every 15 minutes, and the same pass reads their state, so ones added to or removed from the unit appear in or leave Apple Home without a restart.
 
 ### Mapping Devices to HAP Services
 

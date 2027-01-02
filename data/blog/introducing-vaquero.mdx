@@ -1,7 +1,7 @@
 ---
 title: "Vaquero: Find and Round up Photos\u00a0and\u00a0Videos by\u00a0Face"
 date: '2026-11-19'
-lastmod: '2026-12-27'
+lastmod: '2027-01-02'
 tags: ['ai', 'projects', 'machine-learning', 'computer-vision', 'python', 'macos', 'privacy']
 draft: false
 summary: 'Finding every photo of one person across years of backups usually means scrolling by hand or uploading the whole collection to a cloud service. Vaquero learns a face from a few photos, then finds every photo & video it appears in and organizes them your way. Runs entirely offline. No photo or face ever leaves your Mac.'
@@ -160,7 +160,7 @@ Trim checks one frame a second across the whole video, then six a second where t
 The app is signed and notarized, so it opens like any other Mac app and checks for updates itself. Before installing an update, it confirms that the update carries Vaquero's own Developer ID signature and passes Gatekeeper. On first launch it downloads the unmodified `buffalo_l` model from Vaquero's own release on GitHub, with InsightFace's release as a fallback, verifies it against a pinned checksum and keeps it in Application Support. After that, the network is only used for update checks.
 
 > [!NOTE]
-> Vaquero is free and MIT licensed. The `buffalo_l` face model belongs to InsightFace and is licensed for non-commercial research use only. It is not part of Vaquero and is not covered by its license.
+> Vaquero is free and MIT licensed. The libraries bundled in the app keep their own licenses, listed in [THIRD_PARTY_NOTICES.md](https://github.com/BitWise-0x/Vaquero/blob/main/THIRD_PARTY_NOTICES.md). The `buffalo_l` face model belongs to InsightFace and is licensed for non-commercial research use only. It is not part of Vaquero and is not covered by its license.
 
 ## The Shoebox
 
